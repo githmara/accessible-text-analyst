@@ -4,6 +4,21 @@ All release entries are appended in reverse-chronological order. On GitHub, the 
 
 ---
 
+## v2.2.1 — stream thinking is kept, and Book backups are never overwritten
+
+**Theme.** Two things that were paid for or written once could be lost. Helsinki Reacts asked for more thinking exactly where the thinking comes back readable, then threw it away. And a second `tidy --apply` in the Book of the Unsaid overwrote the backup of the first one, which was the only copy of the entry it had replaced.
+
+### What's new
+- **Stream thinking is saved.** When the model returns readable thinking (Claude via OpenRouter, the case where `helsinki_reacts.py` raises the effort to `medium`), it goes next to the stream as `_streams/<name>.thinking.txt`. The header names the provider, the model, the effort that was actually sent and the reasoning token count, like the Book drafter's thinking files. A rejected reply gets `<name>.rejected.thinking.txt`. Without readable thinking no file is written, and a leftover thinking file of a deleted stream with the same name is removed, so it cannot pass for the new stream's thinking.
+- **Going back to an earlier block keeps every old entry somewhere.** When a folder's chant changes, the same block gets a new entry at the end of the Book, and `tidy --apply` moves it into the old entry's place and number. Until now each run copied the three Book files to `*.bak` and overwrote the copy of the previous run, so the entry replaced by the first run was lost. Each run now uses the first free suffix (`*.bak`, then `*.2.bak`, `*.3.bak`…), the same one for all three files, and the console names it.
+
+### Verified
+- New `.github/scripts/test_ksiega_tidy.py` (4 tests, part of the release self-test): the newer entry takes the old one's place, number and key; two `tidy --apply` runs in a row keep both backups; one suffix for all three files, also when one of them is missing.
+- Four new tests in `test_helsinki_reacts.py`: the thinking file and its header, the thinking of a rejected reply, LF line endings and a missing token count, and no file (and no stale one) without thinking.
+- The new console line is in all nine languages, and the README in all nine languages describes the thinking file.
+
+---
+
 ## v2.2.0 — Word documents read whole: tables, text boxes and images
 
 **Theme.** Up to 2.1 a `.docx` gave only its body paragraphs. A presentation pasted into Word as slide images loaded as a few captions, and a table lost its cells, without a word about it. Now the document is read in its own order, and whatever cannot be read is named.
