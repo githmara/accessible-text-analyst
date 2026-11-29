@@ -138,7 +138,7 @@ kirja:
   tidy_line: '  {folder}, blokk {block}: í stað færslu {old} ({old_chant}) kemur {new} ({new_chant})'
   tidy_dry: 'Aðeins forskoðun, engu breytt. Nýrri færslan fær stað og númer þeirrar gömlu, færslur eru endurnúmeraðar og gamla blokkin hverfur úr stöðu, lykli og vinnumöppu. Framkvæma: tidy --apply'
   tidy_err_book: 'Ekki er hægt að skipta {book} í færslur (hluti án auðkennis eða endurtekið auðkenni). Engu breytt.'
-  tidy_done: 'Úreltum færslum tekið til í: {count}; í bókinni eru nú {entries} færslur. Fyrri skrár vistaðar sem *.bak.'
+  tidy_done: 'Úreltum færslum tekið til í: {count}; í bókinni eru nú {entries} færslur. Fyrri skrár vistaðar sem *{bak}.'
 
 llm:
   info_provider: '[LLM] Þjónusta {provider}, líkan {model}, slóð {endpoint}.'
@@ -235,6 +235,7 @@ reacts:
   empty_reply: '(autt)'
   warn_truncated: '  [VIÐVÖRUN] Svarið var stýft af tókahámarkinu.'
   ok_saved: '  [OK] Vistað {path} ({chars} stafir, tókar {prompt_tokens}→{completion_tokens})'
+  ok_thinking: '  [OK] Hugsun vistuð: {path} ({tokens} rökhugsunartókar)'
   err_call: '  [VILLA] {name}: {error}'
   err_lang: '[VILLA] Óþekkt tungumál streymis „{code}“. Þekkt: {known}.'
   err_not_found: '[VILLA] Fannst ekki (hvorki skrá né mappa í export_results með {html}): {names}'

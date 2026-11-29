@@ -427,6 +427,34 @@ def _rel(path):
         return path
 
 
+def save_thinking(out, resp, msg, settings, effort):
+    """Readable thinking next to the saved file, as `<stem>.thinking.txt` (2.2.1).
+
+    `effort_for` raises the effort to medium exactly because Claude via OpenRouter returns
+    its thinking as text — up to 2.2.0 it was paid for and thrown away. The header is the
+    Book's (`ksiega_niedomowien._save_thinking`): provider, model, the effort that was
+    REALLY sent (after a lowering or a rejection of the field) and the token count. Without
+    thinking text no file is written, and a stale one of that name (left by a deleted
+    stream) is removed so that it cannot pose as the new stream's thinking.
+    Returns the path or None.
+    """
+    path = out.with_name(out.stem + ".thinking.txt")
+    tokens, text = llm_klient._reasoning_of(resp, msg)
+    if not text:
+        if path.exists():
+            path.unlink()
+        return None
+    # effort_kwargs is empty when the field did not go (compat, or rejected by the model)
+    sent = llm_klient.effective_effort(settings, effort) if llm_klient.effort_kwargs(settings, effort) else None
+    tokens = "?" if tokens is None else tokens   # endpoint without a count: no "None" read aloud
+    # LF like the streams (write_unique, audit 2.1.0 #10), also for a model text with CRLF
+    with path.open("w", encoding="utf-8", newline="\n") as fh:
+        fh.write(f"provider: {settings.provider}\nmodel: {settings.model}\neffort: {sent or 'default'}\n"
+                 f"reasoning_tokens: {tokens}\n\n{text.replace(chr(13) + chr(10), chr(10))}\n")
+    print(t(UI_LANG, "reacts.ok_thinking", path=_rel(path), tokens=tokens))
+    return path
+
+
 def process(source, system_prompt, llm, args, lang_code, effort):
     """True when the stream was saved."""
     settings, client = llm
@@ -453,6 +481,7 @@ def process(source, system_prompt, llm, args, lang_code, effort):
         kept = write_unique(source.name, content or t(UI_LANG, "reacts.empty_reply"), ".rejected")
         print(t(UI_LANG, "reacts.err_rejected", chars=len(content), min=args.min_chars,
                 finish=finish, path=_rel(kept)), file=sys.stderr)
+        save_thinking(kept, resp, msg, settings, effort)
         return False
     if finish == "length":
         print(t(UI_LANG, "reacts.warn_truncated"), file=sys.stderr)
@@ -461,6 +490,7 @@ def process(source, system_prompt, llm, args, lang_code, effort):
     print(t(UI_LANG, "reacts.ok_saved", path=_rel(out), chars=len(content),
             prompt_tokens=getattr(usage, "prompt_tokens", None),
             completion_tokens=getattr(usage, "completion_tokens", None)))
+    save_thinking(out, resp, msg, settings, effort)
     return True
 
 

@@ -138,7 +138,7 @@ kirja:
   tidy_line: '  {folder}, bloque {block}: la entrada {old} ({old_chant}) queda sustituida por {new} ({new_chant})'
   tidy_dry: 'Solo vista previa, no se cambió nada. La entrada más reciente ocupa el lugar y el número de la antigua, las entradas se renumeran y el bloque antiguo sale del estado, de la clave y de la carpeta de trabajo. Aplicar: tidy --apply'
   tidy_err_book: 'No se puede dividir {book} en entradas (una sección sin id o un id repetido). No se cambió nada.'
-  tidy_done: 'Se limpiaron {count} entradas sustituidas; el Libro tiene ahora {entries} entradas. Los archivos anteriores se guardaron como *.bak.'
+  tidy_done: 'Se limpiaron {count} entradas sustituidas; el Libro tiene ahora {entries} entradas. Los archivos anteriores se guardaron como *{bak}.'
 
 llm:
   info_provider: '[LLM] Proveedor {provider}, modelo {model}, endpoint {endpoint}.'
@@ -235,6 +235,7 @@ reacts:
   empty_reply: '(vacía)'
   warn_truncated: '  [ADVERTENCIA] El límite de tokens cortó la respuesta.'
   ok_saved: '  [OK] Guardado {path} ({chars} caracteres, tokens {prompt_tokens}→{completion_tokens})'
+  ok_thinking: '  [OK] Razonamiento guardado: {path} ({tokens} tokens de razonamiento)'
   err_call: '  [ERROR] {name}: {error}'
   err_lang: '[ERROR] Idioma del directo desconocido: "{code}". Conocidos: {known}.'
   err_not_found: '[ERROR] No encontrado (ni un archivo ni una carpeta de export_results con {html}): {names}'

@@ -138,7 +138,7 @@ kirja:
   tidy_line: '  {folder}, blok {block}: wpis {old} ({old_chant}) zastąpiony przez {new} ({new_chant})'
   tidy_dry: 'Tylko podgląd, nic nie zmieniono. Nowszy wpis zajmie miejsce i numer starego, wpisy zostaną ponumerowane od nowa, a stary blok zniknie ze stanu, klucza i folderu roboczego. Wykonanie: tidy --apply'
   tidy_err_book: 'Nie da się podzielić {book} na wpisy (sekcja bez id albo powtórzone id). Nic nie zmieniono.'
-  tidy_done: 'Uporządkowano zastąpione wpisy: {count}; w Księdze jest teraz {entries} wpisów. Poprzednie pliki zapisano jako *.bak.'
+  tidy_done: 'Uporządkowano zastąpione wpisy: {count}; w Księdze jest teraz {entries} wpisów. Poprzednie pliki zapisano jako *{bak}.'
 
 llm:
   info_provider: '[LLM] Provider {provider}, model {model}, endpoint {endpoint}.'
@@ -235,6 +235,7 @@ reacts:
   empty_reply: '(pusta)'
   warn_truncated: '  [UWAGA] Odpowiedź ucięta przez limit tokenów.'
   ok_saved: '  [OK] Zapisano {path} ({chars} znaków, tokeny {prompt_tokens}→{completion_tokens})'
+  ok_thinking: '  [OK] Zapisano myślenie: {path} ({tokens} tokenów rozumowania)'
   err_call: '  [BŁĄD] {name}: {error}'
   err_lang: '[BŁĄD] Nieznany język streama "{code}". Znane: {known}.'
   err_not_found: '[BŁĄD] Nie znaleziono (ani pliku, ani folderu w export_results z {html}): {names}'

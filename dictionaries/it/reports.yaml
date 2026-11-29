@@ -138,7 +138,7 @@ kirja:
   tidy_line: '  {folder}, blocco {block}: la voce {old} ({old_chant}) è sostituita da {new} ({new_chant})'
   tidy_dry: 'Solo anteprima, nulla è cambiato. La voce più recente prende posto e numero della vecchia, le voci vengono rinumerate e il vecchio blocco esce da stato, chiave e cartella di lavoro. Esecuzione: tidy --apply'
   tidy_err_book: 'Impossibile dividere {book} in voci (sezione senza id o id ripetuto). Nulla è cambiato.'
-  tidy_done: 'Voci sostituite sistemate: {count}; il Libro ha ora {entries} voci. I file precedenti sono salvati come *.bak.'
+  tidy_done: 'Voci sostituite sistemate: {count}; il Libro ha ora {entries} voci. I file precedenti sono salvati come *{bak}.'
 
 llm:
   info_provider: '[LLM] Fornitore {provider}, modello {model}, endpoint {endpoint}.'
@@ -235,6 +235,7 @@ reacts:
   empty_reply: '(vuota)'
   warn_truncated: '  [AVVISO] La risposta è stata troncata dal limite di token.'
   ok_saved: '  [OK] Salvato {path} ({chars} caratteri, token {prompt_tokens}→{completion_tokens})'
+  ok_thinking: '  [OK] Ragionamento salvato: {path} ({tokens} token di ragionamento)'
   err_call: '  [ERRORE] {name}: {error}'
   err_lang: '[ERRORE] Lingua della diretta sconosciuta: "{code}". Note: {known}.'
   err_not_found: '[ERRORE] Non trovato (né un file né una cartella di export_results con {html}): {names}'

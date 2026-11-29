@@ -89,6 +89,8 @@ jobs:
           python .github/scripts/test_llm_effort.py
           # Helsinki Reacts: wybór promptu i języka, wejście, pomost z Księgą bez odpowiedzi klucza.
           python .github/scripts/test_helsinki_reacts.py
+          # Księga: tidy po powrocie do bloku — miejsce wpisu i kopie, których nic nie nadpisuje.
+          python .github/scripts/test_ksiega_tidy.py
           # Wspólny moduł z Reżyserem (bajt w bajt) — runner i wektory też wspólne, sam stdlib.
           python czyszczenie_tekstu_wektory.py
           # Drugi wspólny moduł (bajt w bajt): pismo tekstu i język cyrylicy z alfabetów.

@@ -138,7 +138,7 @@ kirja:
   tidy_line: '  {folder}, Block {block}: Eintrag {old} ({old_chant}) wird durch {new} ({new_chant}) ersetzt'
   tidy_dry: 'Nur Vorschau, nichts geändert. Der neuere Eintrag übernimmt Platz und Nummer des alten, die Einträge werden neu nummeriert, der alte Block verschwindet aus dem Zustand, dem Schlüssel und dem Arbeitsordner. Anwenden: tidy --apply'
   tidy_err_book: '{book} kann nicht in Einträge zerlegt werden (ein Abschnitt ohne ID oder eine wiederholte ID). Nichts geändert.'
-  tidy_done: '{count} ersetzte Einträge bereinigt; das Buch hat jetzt {entries} Einträge. Vorherige Dateien als *.bak gespeichert.'
+  tidy_done: '{count} ersetzte Einträge bereinigt; das Buch hat jetzt {entries} Einträge. Vorherige Dateien als *{bak} gespeichert.'
 
 llm:
   info_provider: '[LLM] Anbieter {provider}, Modell {model}, Endpunkt {endpoint}.'
@@ -235,6 +235,7 @@ reacts:
   empty_reply: '(leer)'
   warn_truncated: '  [WARNUNG] Die Antwort wurde vom Token-Limit abgeschnitten.'
   ok_saved: '  [OK] Gespeichert: {path} ({chars} Zeichen, Tokens {prompt_tokens}→{completion_tokens})'
+  ok_thinking: '  [OK] Denken gespeichert: {path} ({tokens} Reasoning-Tokens)'
   err_call: '  [FEHLER] {name}: {error}'
   err_lang: '[FEHLER] Unbekannte Sprache des Streams "{code}". Bekannt: {known}.'
   err_not_found: '[FEHLER] Nicht gefunden (weder eine Datei noch ein Ordner in export_results mit {html}): {names}'

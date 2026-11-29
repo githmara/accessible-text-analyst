@@ -138,7 +138,7 @@ kirja:
   tidy_line: '  {folder}, bloc {block} : l’entrée {old} ({old_chant}) est remplacée par {new} ({new_chant})'
   tidy_dry: 'Aperçu seulement, rien n’a été modifié. L’entrée la plus récente prend la place et le numéro de l’ancienne, les entrées sont renumérotées, l’ancien bloc quitte l’état, la clé et le dossier de travail. Appliquer : tidy --apply'
   tidy_err_book: 'Impossible de découper {book} en entrées (une section sans identifiant ou un identifiant répété). Rien n’a été modifié.'
-  tidy_done: '{count} entrées remplacées nettoyées ; le Livre compte désormais {entries} entrées. Les fichiers précédents ont été enregistrés en *.bak.'
+  tidy_done: '{count} entrées remplacées nettoyées ; le Livre compte désormais {entries} entrées. Les fichiers précédents ont été enregistrés en *{bak}.'
 
 llm:
   info_provider: '[LLM] Fournisseur {provider}, modèle {model}, point de terminaison {endpoint}.'
@@ -235,6 +235,7 @@ reacts:
   empty_reply: '(vide)'
   warn_truncated: '  [AVERTISSEMENT] La réponse a été coupée par la limite de tokens.'
   ok_saved: '  [OK] Enregistré : {path} ({chars} caractères, tokens {prompt_tokens}→{completion_tokens})'
+  ok_thinking: '  [OK] Réflexion enregistrée : {path} ({tokens} tokens de raisonnement)'
   err_call: '  [ERREUR] {name} : {error}'
   err_lang: '[ERREUR] Langue du live inconnue : « {code} ». Connues : {known}.'
   err_not_found: '[ERREUR] Introuvable (ni un fichier ni un dossier de export_results avec {html}) : {names}'

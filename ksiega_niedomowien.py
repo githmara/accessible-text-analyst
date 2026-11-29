@@ -1377,12 +1377,28 @@ def cmd_status(args):
 _SECTION_SEP = "\n---\n\n## "
 
 
+def backup_suffix(paths):
+    """Pierwszy wolny sufiks kopii dla WSZYSTKICH podanych plików naraz: `.bak`, `.2.bak`, `.3.bak`…
+
+    Kopia z poprzedniego `tidy --apply` to jedyne miejsce, gdzie przetrwała zastąpiona narracja,
+    więc kolejne `tidy` nie może jej nadpisać (2.2.1). Wspólny numer trzyma trójkę Księga/stan/klucz
+    z jednego przebiegu razem.
+    """
+    n = 1
+    while True:
+        suffix = ".bak" if n == 1 else f".{n}.bak"
+        if not any(p.with_name(p.name + suffix).exists() for p in paths):
+            return suffix
+        n += 1
+
+
 def cmd_tidy(args):
     """Usuwa wpisy zastąpione nowszym wpisem tego samego bloku (zob. book_progress).
 
     Nowszy wpis zajmuje miejsce starego w Księdze, wpisy są numerowane od nowa, a z tila.json,
     avain.json i _kirja_tyotila/ znika wszystko po starym bloku. Bez --apply tylko podgląd.
-    Przed zapisem kopie trzech plików idą do *.bak obok nich.
+    Przed zapisem kopie trzech plików idą obok nich pod pierwszym wolnym sufiksem
+    (`*.bak`, potem `*.2.bak`…) — nigdy na kopię wcześniejszego przebiegu.
     """
     exp = export_dir(args)
     book, state_p, key_p, work = book_paths(exp)
@@ -1443,16 +1459,19 @@ def cmd_tidy(args):
                 rec["entry"] = num[bid]
     state["entries"] = len(new_order)
 
+    # sufiks liczony po wszystkich trzech nazwach, także brakującym teraz plikom — inaczej
+    # nowa trójka mogłaby stanąć obok ocalałej kopii innego przebiegu (audyt 2.2.1, U1)
+    bak = backup_suffix([book, state_p, key_p])
     for p in (book, state_p, key_p):
         if p.exists():
-            shutil.copy2(p, p.with_name(p.name + ".bak"))
+            shutil.copy2(p, p.with_name(p.name + bak))
     book.write_bytes((head + "".join(_SECTION_SEP + by_id[b] for b in new_order)).replace("\n", nl).encode("utf-8"))
     save_json(state_p, state)
     save_json(key_p, key)
     for old in target:
         if (work / old).is_dir():
             shutil.rmtree(work / old)
-    print(tr(UI_LANG, "kirja.tidy_done", count=len(target), entries=len(new_order)))
+    print(tr(UI_LANG, "kirja.tidy_done", count=len(target), entries=len(new_order), bak=bak))
     return 0
 
 

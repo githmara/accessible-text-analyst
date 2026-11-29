@@ -138,7 +138,7 @@ kirja:
   tidy_line: '  {folder}, lohko {block}: merkinnän {old} ({old_chant}) korvaa {new} ({new_chant})'
   tidy_dry: 'Pelkkä esikatselu, mitään ei muutettu. Uudempi merkintä saa vanhan paikan ja numeron, merkinnät numeroidaan uudelleen ja vanha lohko poistuu tilasta, avaimesta ja työkansiosta. Toteutus: tidy --apply'
   tidy_err_book: 'Tiedostoa {book} ei voi jakaa merkintöihin (osio ilman tunnusta tai toistuva tunnus). Mitään ei muutettu.'
-  tidy_done: 'Korvattuja merkintöjä siivottu: {count}; kirjassa on nyt {entries} merkintää. Aiemmat tiedostot tallennettu nimellä *.bak.'
+  tidy_done: 'Korvattuja merkintöjä siivottu: {count}; kirjassa on nyt {entries} merkintää. Aiemmat tiedostot tallennettu nimellä *{bak}.'
 
 llm:
   info_provider: '[LLM] Palveluntarjoaja {provider}, malli {model}, osoite {endpoint}.'
@@ -235,6 +235,7 @@ reacts:
   empty_reply: '(tyhjä)'
   warn_truncated: '  [VAROITUS] Vastaus katkesi token-rajaan.'
   ok_saved: '  [OK] Tallennettu {path} ({chars} merkkiä, tokenit {prompt_tokens}→{completion_tokens})'
+  ok_thinking: '  [OK] Ajattelu tallennettu: {path} ({tokens} päättelytokenia)'
   err_call: '  [VIRHE] {name}: {error}'
   err_lang: '[VIRHE] Tuntematon striimin kieli "{code}". Tunnetut: {known}.'
   err_not_found: '[VIRHE] Ei löytynyt (ei tiedostoa eikä export_results-kansiota, jossa on {html}): {names}'

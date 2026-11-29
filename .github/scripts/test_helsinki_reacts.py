@@ -311,6 +311,58 @@ class TestZapisIWywolanie(_Srodowisko):
         self.assertIn(t(hr.UI_LANG, "reacts.err_rejected", chars=9, min=50, finish="length",
                         path=hr._rel(kept)), err.getvalue())
 
+    def _z_mysleniem(self, tresc, mysl="Ensin mietin Valtterin äänen.", tokens=321):
+        resp = _odpowiedz(tresc)
+        resp.choices[0].message.reasoning = mysl
+        resp.usage.completion_tokens_details = SimpleNamespace(reasoning_tokens=tokens)
+        return resp
+
+    def test_czytelne_myslenie_zapisane_obok_streamu(self):
+        # 2.2.1: medium effort jest płacony właśnie za czytelne myślenie — ma trafić do pliku
+        settings = SimpleNamespace(provider="openrouter", model="anthropic/claude-sonnet-5.5",
+                                   base_url="https://openrouter.ai/api/v1", endpoint="e")
+        out = io.StringIO()
+        with mock.patch.object(hr.llm_klient, "chat_text", return_value=self._z_mysleniem(STREAM)), \
+                contextlib.redirect_stdout(out):
+            self.assertTrue(hr.process(self.src(), "PROMPT", (settings, None), self._args(), "fi", "medium"))
+        plik = self.exp / "_streams" / "Kansio.thinking.txt"
+        tekst = plik.read_text(encoding="utf-8")
+        self.assertTrue(tekst.startswith("provider: openrouter\nmodel: anthropic/claude-sonnet-5.5\n"
+                                         "effort: medium\nreasoning_tokens: 321\n\n"))
+        self.assertIn("Ensin mietin Valtterin äänen.", tekst)
+        self.assertNotIn("Ensin mietin", (self.exp / "_streams" / "Kansio.md").read_text(encoding="utf-8"))
+        self.assertIn(t(hr.UI_LANG, "reacts.ok_thinking", path=hr._rel(plik), tokens=321), out.getvalue())
+
+    def test_myslenie_lf_i_brak_licznika(self):
+        # audyt 2.2.1: LF jak streamy, także przy CRLF w tekście modelu; brak licznika = "?"
+        settings = SimpleNamespace(provider="openrouter", model="anthropic/claude-sonnet-5.5",
+                                   base_url="https://openrouter.ai/api/v1", endpoint="e")
+        resp = self._z_mysleniem(STREAM, mysl="rivi 1" + chr(13) + chr(10) + "rivi 2")
+        del resp.usage.completion_tokens_details
+        with mock.patch.object(hr.llm_klient, "chat_text", return_value=resp), \
+                contextlib.redirect_stdout(io.StringIO()):
+            hr.process(self.src(), "PROMPT", (settings, None), self._args(), "fi", "medium")
+        surowe = (self.exp / "_streams" / "Kansio.thinking.txt").read_bytes()
+        self.assertNotIn(b"\r", surowe)
+        self.assertIn(b"reasoning_tokens: ?\n", surowe)
+
+    def test_myslenie_odrzuconej_odpowiedzi_tez_zapisane(self):
+        settings = SimpleNamespace(provider="openrouter", model="anthropic/claude-sonnet-5.5",
+                                   base_url="https://openrouter.ai/api/v1", endpoint="e")
+        with mock.patch.object(hr.llm_klient, "chat_text", return_value=self._z_mysleniem("Nie mogę.")), \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            self.assertFalse(hr.process(self.src(), "PROMPT", (settings, None), self._args(), "fi", "medium"))
+        self.assertTrue((self.exp / "_streams" / "Kansio.rejected.thinking.txt").exists())
+
+    def test_bez_myslenia_brak_pliku_i_stary_znika(self):
+        streams = self.exp / "_streams"
+        streams.mkdir()
+        (streams / "Kansio.thinking.txt").write_text("stara myśl skasowanego streamu", encoding="utf-8")
+        with mock.patch.object(hr.llm_klient, "chat_text", return_value=_odpowiedz(STREAM)), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertTrue(hr.process(self.src(), "PROMPT", (SETTINGS, None), self._args(), "fi", "low"))
+        self.assertEqual(sorted(p.name for p in streams.iterdir()), ["Kansio.md"])
+
     def test_ucieta_odpowiedz_ostrzega(self):
         err = io.StringIO()
         with mock.patch.object(hr.llm_klient, "chat_text", return_value=_odpowiedz(STREAM, "length")), \
