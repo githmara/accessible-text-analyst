@@ -91,6 +91,8 @@ jobs:
           python .github/scripts/test_helsinki_reacts.py
           # Księga: tidy po powrocie do bloku — miejsce wpisu i kopie, których nic nie nadpisuje.
           python .github/scripts/test_ksiega_tidy.py
+          # Księga: partie --all / --all-folders — bez prefiksów flag, pytanie o koszt, losowa kolejność.
+          python .github/scripts/test_ksiega_batch.py
           # Wspólny moduł z Reżyserem (bajt w bajt) — runner i wektory też wspólne, sam stdlib.
           python czyszczenie_tekstu_wektory.py
           # Drugi wspólny moduł (bajt w bajt): pismo tekstu i język cyrylicy z alfabetów.

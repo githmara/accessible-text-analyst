@@ -17,6 +17,13 @@ Przepływ jednego bloku:
                 ślepym subagencie)
     status   -> stan księgi i otwartych pakietów
 
+Partie (v2.2.2, opt-in): `prepare|draft|seal|fill|judge --all <folder>` bierze wszystkie
+bloki jednego folderu gotowe do danego etapu, `--all-folders` wszystkie foldery naraz
+(świadomie bez skrótu: argparse ma tu wyłączone prefiksy flag). `draft` i `fill` w partii
+pokazują koszt i pytają y/n (bez konsoli: `-y`); `fill` i `judge` losują kolejność, więc
+numery wpisów nie idą po kolei blokami źródła. Agent ze skillem nie używa `draft`/`fill`
+w partii — szkic pisze sam, a zgaduje świeży subagent; `judge --all` wolno.
+
 Lokalizacja (konwencja repo): komunikaty konsoli = tr(UI_LANG, "kirja.*")
 z dictionaries/{lang}/reports.yaml; treść Księgi = tr(BOOK_LANG, "book.*")
 z dictionaries/{lang}/shamanic.yaml. BOOK_LANG to zawsze "fi", bo filtry
@@ -40,6 +47,7 @@ import hashlib
 import html as html_lib
 import json
 import os
+import random
 import re
 import shutil
 import sys
@@ -79,6 +87,8 @@ GAPS_MIN, FRAGMENTS_MIN, FRAGMENTS_MAX = 3, 4, 9
 COPY_NGRAM = 7             # tyle kolejnych słów wspólnych ze źródłem = kopiowanie
 DRAFT_RETRIES = 2          # powtórki `draft` z zarzutami po odrzuceniu (łącznie 3 próby)
 FILL_RETRIES = 2           # powtórki `fill` po nieużytecznej odpowiedzi (łącznie 3 próby)
+ALL_LIMIT = 10 ** 9        # `prepare --all` / `--all-folders`: bez limitu pakietów
+YES_ANSWERS = {"y", "yes"}  # pytanie o koszt partii: wszystko inne = nie
 MODEL_LANG = "en"          # zarzuty dla modelu: angielskie instrukcje są wykonywane rzetelniej
 # Effort myślenia per rola (decyzja maintainera 2026-11-16). Modele rozumujące
 # myślą zawsze, a brak pola = effort domyślny providera, za który płacimy (patrz
@@ -807,6 +817,20 @@ def cmd_scan(args):
 def cmd_prepare(args):
     exp = export_dir(args)
     _, _, _, work = book_paths(exp)
+    if args.all or args.all_folders:
+        if args.all and args.all_folders:
+            print(tr(UI_LANG, "kirja.batch_err_both"))
+            return 1
+        if args.all and not args.folder:
+            print(tr(UI_LANG, "kirja.batch_err_needs_folder", cmd="prepare"))
+            return 1
+        if args.all_folders and args.folder:
+            print(tr(UI_LANG, "kirja.batch_err_no_arg"))
+            return 1
+        if args.limit != 1:  # `--limit` z partią byłby po cichu pominięty (audyt 2.2.2, L2)
+            print(tr(UI_LANG, "kirja.batch_err_limit"))
+            return 1
+        args.limit = ALL_LIMIT
     if args.folder:
         try:
             folders = [resolve_folder(exp, args.folder)[0]]
@@ -1067,6 +1091,7 @@ def _llm(args, role):
         return llm, llm_klient.build_client(llm, UI_LANG)
     except llm_klient.LLMConfigError as e:
         print(e)
+        args.call_failed = True
         return None
 
 
@@ -1198,6 +1223,7 @@ def cmd_draft(args):
                                          DRAFT_SCHEMA, "kirja_draft", UI_LANG, effort=effort)
         except Exception as e:  # sieć, klucz, model, kontekst — bez powtórek
             print(tr(UI_LANG, "kirja.err_call", error=e))
+            args.call_failed = True  # partia: konto/sieć — dalsze pakiety padłyby tak samo
             return 1
         _save_thinking(d / f"draft_thinking_{n}.txt", reply, llm)
         parsed = _parse_draft(reply.text)
@@ -1256,6 +1282,7 @@ def cmd_fill(args):
                                          effort=_effort(args, FILLER_EFFORT))
         except Exception as e:  # sieć, klucz, model, kontekst — bez powtórek
             print(tr(UI_LANG, "kirja.err_call", error=e))
+            args.call_failed = True  # partia: konto/sieć — dalsze pakiety padłyby tak samo
             return 1
         got_now = _parse_guesses(reply.text)
         if got_now is None:
@@ -1558,32 +1585,188 @@ def resolve_packet(args):
     return None
 
 
+_BATCH_READY = dict(_STAGE, draft=lambda d: not (d / "draft.json").exists() and not (d / "blind.json").exists(),
+                    # pakiet z guesses.json czeka na judge — ponowny fill zapłaciłby drugi raz (audyt 2.2.2, M1)
+                    fill=lambda d: (d / "blind.json").exists() and not (d / "guesses.json").exists())
+_BATCH_CMDS = {"draft": lambda a: cmd_draft(a), "seal": lambda a: cmd_seal(a),
+               "fill": lambda a: cmd_fill(a), "judge": lambda a: cmd_judge(a)}
+_BATCH_PAID = {"draft": ("drafter", DRAFT_RETRIES + 1), "fill": ("filler", FILL_RETRIES + 1)}
+_BATCH_SHUFFLED = ("fill", "judge")  # numer wpisu nadaje judge, więc tu losujemy kolejność
+
+
+def _confirm(args):
+    """Pytanie o koszt partii. Bez konsoli (agent, CI) tylko z -y — bez tracebacku EOFError."""
+    if args.yes:
+        return True
+    try:
+        answer = input(tr(UI_LANG, "kirja.batch_confirm"))
+    except EOFError:
+        print()
+        print(tr(UI_LANG, "kirja.batch_need_yes", cmd=args.cmd))
+        return None
+    return answer.strip().lower() in YES_ANSWERS
+
+
+def run_batch(args):
+    """`<cmd> --all <folder>` / `<cmd> --all-folders`: każdy gotowy pakiet po kolei, jeden proces.
+
+    Błąd jednego pakietu (szkic odrzucony, odmowa dostawcy, folder już nie przechodzi
+    filtrów) idzie do raportu, a partia leci dalej; błąd wywołania (klucz, limit, sieć)
+    zatrzymuje ją, bo każdy następny pakiet zapłaciłby za to samo. Kod wyjścia: 0 wszystko,
+    4 tylko odrzucone szkice, 1 cokolwiek innego (także przerwana partia).
+    """
+    cmd = args.cmd
+    if args.all and args.all_folders:
+        print(tr(UI_LANG, "kirja.batch_err_both"))
+        return 1
+    if getattr(args, "force", False):
+        print(tr(UI_LANG, "kirja.batch_err_force"))
+        return 1
+    exp = export_dir(args)
+    if args.all_folders:
+        if args.packet:
+            print(tr(UI_LANG, "kirja.batch_err_no_arg"))
+            return 1
+        folder, scope = None, tr(UI_LANG, "kirja.batch_scope_all")
+    else:
+        if not args.packet:
+            print(tr(UI_LANG, "kirja.batch_err_needs_folder", cmd=cmd))
+            return 1
+        folder = resolve_folder(exp, " ".join(args.packet))[0].name  # Refusal -> kod 3 w main
+        scope = folder
+    # nazwa wpisana inną wielkością liter przechodzi resolve_folder na Windows (audyt 2.2.2, M2)
+    key = lambda s: unicodedata.normalize("NFC", s).lower()  # noqa: E731
+    opened = [(d, pk) for d, pk in _open_packets(exp)
+              if folder is None or key(pk.get("folder", "")) == key(folder)]
+    if folder is None:  # folder, który przestał przechodzić filtry, nie dostaje płatnego wywołania (M1)
+        verdict = {}
+        for _, pk in opened:
+            name = pk.get("folder", "")
+            if name not in verdict:
+                verdict[name] = (exp / name).is_dir() and evaluate_folder(exp / name)["ok"]
+        refused = [(d, pk) for d, pk in opened if not verdict[pk.get("folder", "")]]
+        if refused:
+            print(tr(UI_LANG, "kirja.batch_skipped_folders", count=len(refused),
+                     folders=", ".join(sorted({pk.get("folder", "") for _, pk in refused}))))
+            opened = [(d, pk) for d, pk in opened if verdict[pk.get("folder", "")]]
+    todo = [(d, pk) for d, pk in opened if _BATCH_READY[cmd](d)]
+    if cmd == "draft":
+        waiting = sum(1 for d, _ in opened if (d / "draft.json").exists() and not (d / "blind.json").exists())
+        if waiting:
+            print(tr(UI_LANG, "kirja.batch_skipped_drafts", count=waiting))
+    if cmd == "fill":
+        guessed_already = sum(1 for d, _ in opened if (d / "guesses.json").exists())
+        if guessed_already:
+            print(tr(UI_LANG, "kirja.batch_skipped_guesses", count=guessed_already))
+    if not todo:
+        print(tr(UI_LANG, "kirja.batch_none", cmd=cmd, scope=scope))
+        return 0
+    if cmd in _BATCH_SHUFFLED:
+        random.Random(args.seed).shuffle(todo)
+        print(tr(UI_LANG, "kirja.batch_order", count=len(todo)))
+        for n, (d, pk) in enumerate(todo, 1):
+            print(tr(UI_LANG, "kirja.batch_order_line", n=n, id=d.name, folder=pk["folder"], block=pk["block_no"]))
+    if cmd in _BATCH_PAID:
+        role, tries = _BATCH_PAID[cmd]
+        got = _llm(args, role)
+        if got is None:
+            return 1
+        llm = got[0]
+        print(tr(UI_LANG, "kirja.batch_summary", cmd=cmd, count=len(todo), scope=scope,
+                 calls=len(todo) * tries, model=llm.model, endpoint=llm.endpoint))
+        if cmd == "draft":
+            sents = sum(len(pk["truth"]["sentences"]) for _, pk in todo)
+            print(tr(UI_LANG, "kirja.batch_privacy", count=sents, endpoint=llm.endpoint))
+        ok = _confirm(args)
+        if ok is None:
+            return 1
+        if not ok:
+            print(tr(UI_LANG, "kirja.batch_cancelled"))
+            return 0
+    failed, done, interrupted = [], 0, False
+    try:
+        for n, (d, pk) in enumerate(todo, 1):
+            print(tr(UI_LANG, "kirja.batch_item", n=n, count=len(todo), id=d.name, folder=pk["folder"],
+                     block=pk["block_no"]))
+            args.packet, args.call_failed = str(d), False
+            try:
+                code = _BATCH_CMDS[cmd](args)
+            except Refusal as e:
+                print(tr(UI_LANG, "kirja.refusal", message=e))
+                code = 3
+            if code == 0:
+                done += 1
+                continue
+            failed.append((d, pk, code))
+            if args.call_failed:  # kod 1 zostaje w `failed`, więc wynik partii też będzie 1
+                print(tr(UI_LANG, "kirja.batch_aborted", done=done, count=len(todo)))
+                break
+    except KeyboardInterrupt:  # Ctrl+C: podsumowanie zamiast gołego tracebacku (audyt 2.2.2, L1)
+        interrupted = True
+        print()
+        print(tr(UI_LANG, "kirja.batch_interrupted", done=done, count=len(todo)))
+    print(tr(UI_LANG, "kirja.batch_done", cmd=cmd, ok=done, count=len(todo)))
+    if failed:
+        print(tr(UI_LANG, "kirja.batch_failed_header"))
+        for d, pk, code in failed:
+            print(tr(UI_LANG, "kirja.batch_failed_line", id=d.name, folder=pk["folder"], block=pk["block_no"],
+                     code=code))
+    if interrupted:
+        return 130
+    if not failed:
+        return 0
+    return 4 if all(c == 4 for _, _, c in failed) else 1
+
+
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="Księga Niedomówień / Sanomattomien kirja")
+    ap = argparse.ArgumentParser(description="Księga Niedomówień / Sanomattomien kirja", allow_abbrev=False)
     ap.add_argument("--root", help=argparse.SUPPRESS)  # testy: inny katalog z export_results/
     sub = ap.add_subparsers(dest="cmd", required=True)
-    s = sub.add_parser("scan"); s.add_argument("--folder"); s.add_argument("--json", action="store_true")
+
+    def parser(name):  # prefiksy flag wyłączone: `--all-f` nie może znaczyć `--all-folders`
+        return sub.add_parser(name, allow_abbrev=False)
+
+    def batch_flags(s, paid=False, shuffled=False):
+        s.add_argument("--all", action="store_true")
+        s.add_argument("--all-folders", action="store_true")
+        if paid:
+            s.add_argument("-y", "--yes", action="store_true")
+        if shuffled:
+            s.add_argument("--seed", type=int, help=argparse.SUPPRESS)  # testy: powtarzalna kolejność
+
+    s = parser("scan"); s.add_argument("--folder"); s.add_argument("--json", action="store_true")
     s.add_argument("--blocks", action="store_true")
     s.add_argument("folder_pos", nargs="?", metavar="FOLDER")
-    s = sub.add_parser("prepare"); s.add_argument("--folder"); s.add_argument("--limit", type=int, default=1)
+    s = parser("prepare"); s.add_argument("--folder"); s.add_argument("--limit", type=int, default=1)
     s.add_argument("folder_pos", nargs="?", metavar="FOLDER")
     s.add_argument("--verbose", action="store_true")
-    s = sub.add_parser("draft"); s.add_argument("packet", nargs="*", metavar="ID"); s.add_argument("--force", action="store_true")
+    batch_flags(s)
+    s = parser("draft"); s.add_argument("packet", nargs="*", metavar="ID"); s.add_argument("--force", action="store_true")
     s.add_argument("--provider", choices=sorted(llm_klient.PROVIDERS)); s.add_argument("--model")
     # pomiary: effort inny niż ustalony dla roli (`default` = bez pola)
     s.add_argument("--effort", choices=EFFORT_CHOICES, help=argparse.SUPPRESS)
-    s = sub.add_parser("seal"); s.add_argument("packet", nargs="*", metavar="ID")
-    s = sub.add_parser("fill"); s.add_argument("packet", nargs="*", metavar="ID")
+    batch_flags(s, paid=True)
+    s = parser("seal"); s.add_argument("packet", nargs="*", metavar="ID")
+    batch_flags(s)
+    s = parser("fill"); s.add_argument("packet", nargs="*", metavar="ID")
     s.add_argument("--provider", choices=sorted(llm_klient.PROVIDERS)); s.add_argument("--model")
     s.add_argument("--effort", choices=EFFORT_CHOICES, help=argparse.SUPPRESS)
-    s = sub.add_parser("judge"); s.add_argument("packet", nargs="*", metavar="ID")
-    sub.add_parser("status")
-    s = sub.add_parser("tidy"); s.add_argument("--apply", action="store_true")
+    batch_flags(s, paid=True, shuffled=True)
+    s = parser("judge"); s.add_argument("packet", nargs="*", metavar="ID")
+    batch_flags(s, shuffled=True)
+    parser("status")
+    s = parser("tidy"); s.add_argument("--apply", action="store_true")
     args = ap.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     if getattr(args, "folder_pos", None) and not args.folder:  # `prepare <folder>` bez --folder
         args.folder = args.folder_pos
+    if args.cmd in _STAGE and (args.all or args.all_folders):
+        try:
+            return run_batch(args)
+        except Refusal as e:
+            print(tr(UI_LANG, "kirja.refusal", message=e))
+            return 3
     if args.cmd in _STAGE:
         found = resolve_packet(args)
         if found is None:
