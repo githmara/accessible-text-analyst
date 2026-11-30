@@ -91,7 +91,7 @@ kirja:
   batch_err_both: '[VIRHE] Käytä joko --all tai --all-folders, ei molempia.'
   batch_err_needs_folder: '[VIRHE] {cmd} --all tarvitsee kansion nimen (tai sen alun): python ksiega_niedomowien.py {cmd} --all <kansio>. Kaikille kansioille käytä --all-folders.'
   batch_err_no_arg: '[VIRHE] --all-folders ottaa jokaisen kelpaavan kansion, joten sille ei anneta kansiota eikä pakettia.'
-  batch_err_force: '[VIRHE] --force ei yhdisty --all- eikä --all-folders-valitsimeen: korjaa hylätyt luonnokset paketti kerrallaan.'
+  batch_err_force: '[VIRHE] --force ei yhdisty erään (--all, --all-folders tai --limit): korjaa hylätyt luonnokset paketti kerrallaan.'
   batch_scope_all: 'kaikki kansiot'
   batch_skipped_drafts: '[INFO] {count} paketilla on draft.json, jota ei ole vielä sinetöity; erä ei koske niihin (aja seal jokaiselle, tai draft --force hylätylle).'
   batch_skipped_guesses: '[INFO] {count} paketilla on jo guesses.json; fill --all ei koske niihin, koska uusi fill maksettaisiin uudelleen — aja niille judge.'

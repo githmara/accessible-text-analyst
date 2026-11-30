@@ -91,7 +91,7 @@ kirja:
   batch_err_both: '[ERROR] Use either --all or --all-folders, not both.'
   batch_err_needs_folder: '[ERROR] {cmd} --all needs a folder name (or its beginning): python ksiega_niedomowien.py {cmd} --all <folder>. For every folder use --all-folders.'
   batch_err_no_arg: '[ERROR] --all-folders takes every qualifying folder, so it takes no folder or packet.'
-  batch_err_force: '[ERROR] --force cannot be combined with --all or --all-folders: fix rejected drafts one packet at a time.'
+  batch_err_force: '[ERROR] --force cannot be combined with a batch (--all, --all-folders or --limit): fix rejected drafts one packet at a time.'
   batch_scope_all: 'all folders'
   batch_skipped_drafts: '[INFO] {count} packets have a draft.json that is not sealed yet; the batch leaves them alone (run seal on each, or draft --force for one that was rejected).'
   batch_skipped_guesses: '[INFO] {count} packets already have guesses.json; fill --all leaves them alone, because a new fill would be paid again — run judge on them.'

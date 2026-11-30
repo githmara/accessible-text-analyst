@@ -308,11 +308,13 @@ class TestLimit(_Platna):
         self.pakiet("aaaaaaaaa1", A, 1)
         for argv, key in ((["judge", "--limit", "0"], "batch_err_limit_value"),
                           (["judge", "--all", A, "--limit", "-1"], "batch_err_limit_value"),
-                          (["judge", "aaaaaaaaa1", "--limit", "1"], "batch_err_limit_packet")):
+                          (["judge", "aaaaaaaaa1", "--limit", "1"], "batch_err_limit_packet"),
+                          (["draft", "aaaaaaaaa1", "--force", "--limit", "1"], "batch_err_limit_packet"),
+                          (["draft", "--limit", "2", "--force"], "batch_err_force")):
             with self.subTest(argv=argv):
                 code, out = self.run_main(*argv)
                 self.assertEqual(code, 1, out)
-                self.assertIn(K.tr(K.UI_LANG, f"kirja.{key}", cmd="judge"), out)
+                self.assertIn(K.tr(K.UI_LANG, f"kirja.{key}", cmd=argv[0]), out)
         self.assertEqual(self.wpisy(), [])
 
     def test_pojedynczy_pakiet_bez_limitu_dziala_jak_dawniej(self):

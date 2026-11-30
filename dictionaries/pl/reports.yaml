@@ -91,7 +91,7 @@ kirja:
   batch_err_both: '[BŁĄD] Użyj --all albo --all-folders, nie obu naraz.'
   batch_err_needs_folder: '[BŁĄD] {cmd} --all wymaga nazwy folderu (albo jej początku): python ksiega_niedomowien.py {cmd} --all <folder>. Dla wszystkich folderów użyj --all-folders.'
   batch_err_no_arg: '[BŁĄD] --all-folders bierze każdy kwalifikujący się folder, więc nie przyjmuje folderu ani pakietu.'
-  batch_err_force: '[BŁĄD] --force nie łączy się z --all ani --all-folders: odrzucone szkice poprawiaj pojedynczo.'
+  batch_err_force: '[BŁĄD] --force nie łączy się z partią (--all, --all-folders ani --limit): odrzucone szkice poprawiaj pojedynczo.'
   batch_scope_all: 'wszystkie foldery'
   batch_skipped_drafts: '[INFO] {count} pakietów ma draft.json, który nie jest jeszcze zapieczętowany; partia ich nie rusza (uruchom seal na każdym albo draft --force dla odrzuconego).'
   batch_skipped_guesses: '[INFO] {count} pakietów ma już guesses.json; fill --all ich nie rusza, bo nowy fill byłby płatny drugi raz — uruchom na nich judge.'

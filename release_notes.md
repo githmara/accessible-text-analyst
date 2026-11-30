@@ -4,6 +4,24 @@ All release entries are appended in reverse-chronological order. On GitHub, the 
 
 ---
 
+## v2.2.3 — Book batches: N random packets, from every folder or from one
+
+**Theme.** Batches from 2.2.2 could be narrowed only to a whole folder. A small random sample across the corpus — a few entries a day, without walking one folder block by block — had no form at all.
+
+### What's new
+- **`--limit N` for `draft`, `seal`, `fill` and `judge`.** Without a folder name the batch picks N random packets ready for that step from every folder (`fill --limit 5`); with `--all <folder> --limit N` it picks them from one folder, and `--all-folders --limit N` is the same as the bare form. The script prints how many packets it picked out of how many were ready.
+- The pick is random for every step. `draft` and `seal` then keep the block order of the picked packets; `fill` and `judge` shuffle them as before, so entry numbers still do not follow the source.
+- The cost question of `draft` and `fill` counts only the picked packets, and still needs `y` (or `-y` without a console) before anything is sent.
+- `--limit` below 1, or a packet id together with `--limit`, ends with exit code 1 before any work. `prepare` keeps its own `--limit` (how many new blocks), and its message about batches now names `prepare` explicitly.
+- The skill forbids an agent to run `draft` or `fill` with `--limit` on its own, exactly like `--all` and `--all-folders`.
+
+### Verified
+- `.github/scripts/test_ksiega_batch.py` grew to 23 tests: a random pick across folders with the count line, the same seed giving the same pick, a cost summary for N packets that sends nothing without a console, a folder-limited `draft` keeping block order, a limit larger than the ready set taking everything, wrong limits ending with code 1, and a single `judge <id>` unchanged.
+- On the real corpus (264 open packets in 36 folders) `draft --limit 3` picked 3 packets, printed the cost for 3 and stopped at the question without sending anything.
+- A subagent code audit with proof by execution found nothing of high or medium severity; its one low finding (`draft --limit 2 --force` named flags the user had not typed) is fixed: the `--force` message now names every batch flag, and a packet id with `--limit` gets its own message first.
+
+---
+
 ## v2.2.2 — Book batches: one folder or all of them, in a shuffled order
 
 **Theme.** The Book of the Unsaid worked one packet at a time, which is right for an agent writing the mist by hand but slow for someone running the API drafter and filler over a whole corpus. Batches are opt-in, ask before they spend money, and shuffle the order in which entries get their numbers.

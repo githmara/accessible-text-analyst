@@ -91,7 +91,7 @@ kirja:
   batch_err_both: '[ОШИБКА] Используйте --all или --all-folders, но не оба сразу.'
   batch_err_needs_folder: '[ОШИБКА] {cmd} --all требует имя папки (или его начало): python ksiega_niedomowien.py {cmd} --all <папка>. Для всех папок используйте --all-folders.'
   batch_err_no_arg: '[ОШИБКА] --all-folders берёт все подходящие папки, поэтому не принимает ни папку, ни пакет.'
-  batch_err_force: '[ОШИБКА] --force нельзя сочетать с --all или --all-folders: исправляйте отклонённые черновики по одному пакету.'
+  batch_err_force: '[ОШИБКА] --force нельзя сочетать с партией (--all, --all-folders или --limit): исправляйте отклонённые черновики по одному пакету.'
   batch_scope_all: 'все папки'
   batch_skipped_drafts: '[ИНФО] У {count} пакетов есть draft.json, ещё не запечатанный; партия их не трогает (запустите seal для каждого или draft --force для отклонённого).'
   batch_skipped_guesses: '[ИНФО] У {count} пакетов уже есть guesses.json; fill --all их не трогает, потому что новый fill оплачивался бы повторно — запустите для них judge.'

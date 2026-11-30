@@ -1621,18 +1621,18 @@ def run_batch(args):
     if args.all and args.all_folders:
         print(tr(UI_LANG, "kirja.batch_err_both"))
         return 1
-    if getattr(args, "force", False):
-        print(tr(UI_LANG, "kirja.batch_err_force"))
-        return 1
     if args.limit is not None:
         if args.limit < 1:
             print(tr(UI_LANG, "kirja.batch_err_limit_value"))
             return 1
-        if not (args.all or args.all_folders):  # `<cmd> --limit N` bez folderu = losowo ze wszystkich
-            if args.packet:
-                print(tr(UI_LANG, "kirja.batch_err_limit_packet", cmd=cmd))
-                return 1
-            args.all_folders = True
+        if not (args.all or args.all_folders) and args.packet:
+            print(tr(UI_LANG, "kirja.batch_err_limit_packet", cmd=cmd))
+            return 1
+    if getattr(args, "force", False):  # po błędach --limit: komunikat o fladze, którą wpisano (audyt 2.2.3, L1)
+        print(tr(UI_LANG, "kirja.batch_err_force"))
+        return 1
+    if args.limit is not None and not (args.all or args.all_folders):
+        args.all_folders = True  # `<cmd> --limit N` bez folderu = losowo ze wszystkich
     exp = export_dir(args)
     if args.all_folders:
         if args.packet:

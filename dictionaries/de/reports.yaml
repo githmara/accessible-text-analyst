@@ -91,7 +91,7 @@ kirja:
   batch_err_both: '[FEHLER] Verwende entweder --all oder --all-folders, nicht beides.'
   batch_err_needs_folder: '[FEHLER] {cmd} --all braucht einen Ordnernamen (oder seinen Anfang): python ksiega_niedomowien.py {cmd} --all <Ordner>. Für alle Ordner verwende --all-folders.'
   batch_err_no_arg: '[FEHLER] --all-folders nimmt jeden zulässigen Ordner und akzeptiert daher keinen Ordner und kein Paket.'
-  batch_err_force: '[FEHLER] --force lässt sich nicht mit --all oder --all-folders kombinieren: abgelehnte Entwürfe einzeln korrigieren.'
+  batch_err_force: '[FEHLER] --force lässt sich nicht mit einem Stapel kombinieren (--all, --all-folders oder --limit): abgelehnte Entwürfe einzeln korrigieren.'
   batch_scope_all: 'alle Ordner'
   batch_skipped_drafts: '[INFO] {count} Pakete haben eine draft.json, die noch nicht versiegelt ist; der Stapel lässt sie unberührt (seal für jedes ausführen oder draft --force für ein abgelehntes).'
   batch_skipped_guesses: '[INFO] {count} Pakete haben bereits guesses.json; fill --all lässt sie unberührt, weil ein neues fill noch einmal bezahlt würde — führe judge für sie aus.'

@@ -91,7 +91,7 @@ kirja:
   batch_err_both: '[VILLA] Notaðu annaðhvort --all eða --all-folders, ekki hvort tveggja.'
   batch_err_needs_folder: '[VILLA] {cmd} --all þarf heiti möppu (eða upphaf þess): python ksiega_niedomowien.py {cmd} --all <mappa>. Fyrir allar möppur skaltu nota --all-folders.'
   batch_err_no_arg: '[VILLA] --all-folders tekur allar gjaldgengar möppur og tekur því hvorki við möppu né pakka.'
-  batch_err_force: '[VILLA] Ekki er hægt að sameina --force og --all eða --all-folders: lagaðu hafnuð drög einn pakka í einu.'
+  batch_err_force: '[VILLA] Ekki er hægt að sameina --force og lotu (--all, --all-folders eða --limit): lagaðu hafnuð drög einn pakka í einu.'
   batch_scope_all: 'allar möppur'
   batch_skipped_drafts: '[INFO] {count} pakkar eru með draft.json sem er ekki enn innsiglað; lotan snertir þá ekki (keyrðu seal á hvern, eða draft --force á hafnað uppkast).'
   batch_skipped_guesses: '[INFO] {count} pakkar eru þegar með guesses.json; fill --all snertir þá ekki, því nýtt fill yrði greitt aftur — keyrðu judge á þá.'

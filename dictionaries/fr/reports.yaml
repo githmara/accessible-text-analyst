@@ -91,7 +91,7 @@ kirja:
   batch_err_both: '[ERREUR] Utilisez --all ou --all-folders, pas les deux.'
   batch_err_needs_folder: '[ERREUR] {cmd} --all demande un nom de dossier (ou son début) : python ksiega_niedomowien.py {cmd} --all <dossier>. Pour tous les dossiers, utilisez --all-folders.'
   batch_err_no_arg: '[ERREUR] --all-folders prend tous les dossiers admissibles, il n’accepte donc ni dossier ni paquet.'
-  batch_err_force: '[ERREUR] --force ne se combine pas avec --all ni avec --all-folders : corrigez les brouillons rejetés un paquet à la fois.'
+  batch_err_force: '[ERREUR] --force ne se combine pas avec un lot (--all, --all-folders ou --limit) : corrigez les brouillons rejetés un paquet à la fois.'
   batch_scope_all: 'tous les dossiers'
   batch_skipped_drafts: '[INFO] {count} paquets ont un draft.json pas encore scellé ; le lot n’y touche pas (lancez seal sur chacun, ou draft --force pour un brouillon rejeté).'
   batch_skipped_guesses: '[INFO] {count} paquets ont déjà guesses.json ; fill --all n’y touche pas, car un nouveau fill serait payé une seconde fois — lancez judge sur eux.'
