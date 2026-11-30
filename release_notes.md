@@ -4,6 +4,27 @@ All release entries are appended in reverse-chronological order. On GitHub, the 
 
 ---
 
+## v2.2.2 — Book batches: one folder or all of them, in a shuffled order
+
+**Theme.** The Book of the Unsaid worked one packet at a time, which is right for an agent writing the mist by hand but slow for someone running the API drafter and filler over a whole corpus. Batches are opt-in, ask before they spend money, and shuffle the order in which entries get their numbers.
+
+### What's new
+- **`--all <folder>` and `--all-folders`.** `prepare`, `draft`, `seal`, `fill` and `judge` take every block of one folder that is ready for that step, or every qualifying folder at once. `--all-folders` deliberately has no shorter form.
+- **A batch asks before it spends money.** Before `draft` or `fill` it prints the packet count, the worst-case number of model calls, the provider and the model (and, for `draft`, how many verbatim source sentences leave the machine), then asks y/N. Without a console it stops with a message pointing at `-y` instead of an `EOFError` traceback.
+- **Shuffled entry order.** `fill` and `judge` shuffle the packets and print the order, so consecutive entry numbers no longer retell the source block by block.
+- **One bad packet does not stop the batch, one failed call does.** A rejected draft, a provider refusal or a folder that no longer passes the filters goes to the report at the end; a failed call (key, rate limit, credits, network) stops the batch, because every later packet would pay for the same error. Exit code 0 when everything was done, 4 when only drafts were rejected, 1 otherwise.
+- **A batch never pays twice for the same packet.** `fill` leaves packets that already have `guesses.json` to `judge`, and `--all-folders` skips (and names) folders that no longer pass the filters, so their packets do not reach a paid call that `judge` would refuse afterwards. `--force` cannot be combined with a batch, a `draft.json` that is not sealed yet is left alone and counted, and `--limit` cannot be combined with a `prepare` batch. Ctrl+C ends the batch with its summary and exit code 130 instead of a traceback.
+- A folder name typed with a different letter case now matches its packets, as it already did for single packets.
+- **Abbreviated flags are rejected everywhere in `ksiega_niedomowien.py`.** Python's argparse accepted any unambiguous prefix, so `--all-f` would have meant `--all-folders`. This also means `--lim` no longer works as `--limit`; write flags in full.
+- The skill tells an agent never to run `draft` or `fill` as a batch on its own, and to prefer `judge --all` when several packets have guesses.
+
+### Verified
+- New `.github/scripts/test_ksiega_batch.py` (16 tests, part of the release self-test): prefixes rejected, wrong combinations end with code 1 before any work, the cost question without a console needs `-y` and sends nothing, any answer other than `y` cancels, a failed call stops the batch, rejected drafts do not and give code 4, `judge --all` numbers the entries in the printed order (reproducible with a fixed seed) and touches no other folder, `prepare --all` has no limit, and the four audit fixes (no second paid fill, refused folders skipped, letter case, Ctrl+C) each have a test that fails when the fix is reverted.
+- A subagent code audit with proof by execution found nothing of high severity; its two medium and three low findings are fixed.
+- The new console lines are in all nine languages, and the README in all nine languages describes batches.
+
+---
+
 ## v2.2.1 — stream thinking is kept, and Book backups are never overwritten
 
 **Theme.** Two things that were paid for or written once could be lost. Helsinki Reacts asked for more thinking exactly where the thinking comes back readable, then threw it away. And a second `tidy --apply` in the Book of the Unsaid overwrote the backup of the first one, which was the only copy of the entry it had replaced.
