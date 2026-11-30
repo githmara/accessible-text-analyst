@@ -251,6 +251,77 @@ class TestPoAudycie(_Platna):
         self.assertIn(K.tr(K.UI_LANG, "kirja.batch_err_limit"), out)
 
 
+class TestLimit(_Platna):
+    """v2.2.3: `<cmd> --limit N` = N losowych gotowych pakietów; bez folderu ze wszystkich."""
+
+    def test_judge_limit_bez_folderu_losuje_ze_wszystkich(self):
+        for n in range(1, 5):
+            self.pakiet(f"aaaaaaaaa{n}", A, n)
+            self.pakiet(f"bbbbbbbbb{n}", B, n)
+        code, out = self.run_main("judge", "--limit", "3", "--seed", "5")
+        self.assertEqual(code, 0, out)
+        got = self.wpisy()
+        self.assertEqual(len(got), 3)
+        self.assertEqual({g[0] for g in got}, {"a", "b"})   # ziarno 5 bierze z obu folderów
+        self.assertIn(K.tr(K.UI_LANG, "kirja.batch_limited", count=3, total=8, cmd="judge"), out)
+
+    def test_ten_sam_seed_ten_sam_wybor(self):
+        picks = []
+        for _ in range(2):
+            self.tearDown(); self.setUp()
+            for n in range(1, 7):
+                self.pakiet(f"aaaaaaaaa{n}", A, n, stage="blind")
+            with mock.patch.dict(K._BATCH_CMDS, fill=self.fake([0, 0])):
+                self.run_main("fill", "--limit", "2", "-y", "--seed", "11")
+            picks.append(self.calls)
+        self.assertEqual(picks[0], picks[1])
+        self.assertEqual(len(picks[0]), 2)
+
+    def test_fill_limit_koszt_dla_n_pakietow(self):
+        for n in range(1, 6):
+            self.pakiet(f"aaaaaaaaa{n}", A, n, stage="blind")
+        with mock.patch.dict(K._BATCH_CMDS, fill=self.fake([])):
+            code, out = self.run_main("fill", "--limit", "2")
+        self.assertEqual((code, self.calls), (1, []), out)  # bez konsoli: nic nie wysłane
+        self.assertIn(K.tr(K.UI_LANG, "kirja.batch_summary", cmd="fill", count=2,
+                           scope=K.tr(K.UI_LANG, "kirja.batch_scope_all"), calls=6,
+                           model="m-test", endpoint="https://example.invalid"), out)
+
+    def test_draft_limit_w_folderze_w_kolejnosci_blokow(self):
+        for n in range(1, 7):
+            self.pakiet(f"aaaaaaaaa{n}", A, n, stage="packet")
+        self.pakiet("bbbbbbbbb1", B, 1, stage="packet")
+        with mock.patch.dict(K._BATCH_CMDS, draft=self.fake([0, 0, 0])):
+            code, out = self.run_main("draft", "--all", A, "--limit", "3", "-y", "--seed", "4")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(self.calls), 3)
+        self.assertTrue(all(c.startswith("a") for c in self.calls))
+        self.assertEqual(self.calls, sorted(self.calls))      # draft: wybór losowy, kolejność bloków
+
+    def test_limit_wiekszy_niz_gotowe_bierze_wszystkie(self):
+        self.pakiet("aaaaaaaaa1", A, 1)
+        code, out = self.run_main("judge", "--limit", "5")
+        self.assertEqual((code, self.wpisy()), (0, ["aaaaaaaaa1"]), out)
+        self.assertNotIn(K.tr(K.UI_LANG, "kirja.batch_limited", count=1, total=1, cmd="judge")[:20], out)
+
+    def test_bledne_limity(self):
+        self.pakiet("aaaaaaaaa1", A, 1)
+        for argv, key in ((["judge", "--limit", "0"], "batch_err_limit_value"),
+                          (["judge", "--all", A, "--limit", "-1"], "batch_err_limit_value"),
+                          (["judge", "aaaaaaaaa1", "--limit", "1"], "batch_err_limit_packet")):
+            with self.subTest(argv=argv):
+                code, out = self.run_main(*argv)
+                self.assertEqual(code, 1, out)
+                self.assertIn(K.tr(K.UI_LANG, f"kirja.{key}", cmd="judge"), out)
+        self.assertEqual(self.wpisy(), [])
+
+    def test_pojedynczy_pakiet_bez_limitu_dziala_jak_dawniej(self):
+        self.pakiet("aaaaaaaaa1", A, 1)
+        self.pakiet("aaaaaaaaa2", A, 2)
+        code, out = self.run_main("judge", "aaaaaaaaa2")
+        self.assertEqual((code, self.wpisy()), (0, ["aaaaaaaaa2"]), out)
+
+
 class TestPrepare(_Partia):
     def test_prepare_all_bez_limitu(self):
         blocks = [{"id": f"aaaaaaaaa{n}", "folder": A, "block_no": n, "chant": "C .", "roots": [],

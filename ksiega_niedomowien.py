@@ -21,8 +21,10 @@ Partie (v2.2.2, opt-in): `prepare|draft|seal|fill|judge --all <folder>` bierze w
 bloki jednego folderu gotowe do danego etapu, `--all-folders` wszystkie foldery naraz
 (świadomie bez skrótu: argparse ma tu wyłączone prefiksy flag). `draft` i `fill` w partii
 pokazują koszt i pytają y/n (bez konsoli: `-y`); `fill` i `judge` losują kolejność, więc
-numery wpisów nie idą po kolei blokami źródła. Agent ze skillem nie używa `draft`/`fill`
-w partii — szkic pisze sam, a zgaduje świeży subagent; `judge --all` wolno.
+numery wpisów nie idą po kolei blokami źródła. `--limit N` (v2.2.3) zawęża partię
+draft/seal/fill/judge do N losowych gotowych pakietów; bez nazwy folderu losuje ze wszystkich.
+Agent ze skillem nie używa `draft`/`fill` w partii — szkic pisze sam, a zgaduje świeży
+subagent; `judge --all` wolno.
 
 Lokalizacja (konwencja repo): komunikaty konsoli = tr(UI_LANG, "kirja.*")
 z dictionaries/{lang}/reports.yaml; treść Księgi = tr(BOOK_LANG, "book.*")
@@ -1622,6 +1624,15 @@ def run_batch(args):
     if getattr(args, "force", False):
         print(tr(UI_LANG, "kirja.batch_err_force"))
         return 1
+    if args.limit is not None:
+        if args.limit < 1:
+            print(tr(UI_LANG, "kirja.batch_err_limit_value"))
+            return 1
+        if not (args.all or args.all_folders):  # `<cmd> --limit N` bez folderu = losowo ze wszystkich
+            if args.packet:
+                print(tr(UI_LANG, "kirja.batch_err_limit_packet", cmd=cmd))
+                return 1
+            args.all_folders = True
     exp = export_dir(args)
     if args.all_folders:
         if args.packet:
@@ -1661,8 +1672,14 @@ def run_batch(args):
     if not todo:
         print(tr(UI_LANG, "kirja.batch_none", cmd=cmd, scope=scope))
         return 0
+    rng = random.Random(args.seed)
+    if args.limit is not None and args.limit < len(todo):
+        total = len(todo)
+        picked = set(map(id, rng.sample(todo, args.limit)))
+        todo = [x for x in todo if id(x) in picked]  # draft/seal zostają w kolejności bloków
+        print(tr(UI_LANG, "kirja.batch_limited", count=len(todo), total=total, cmd=cmd))
     if cmd in _BATCH_SHUFFLED:
-        random.Random(args.seed).shuffle(todo)
+        rng.shuffle(todo)
         print(tr(UI_LANG, "kirja.batch_order", count=len(todo)))
         for n, (d, pk) in enumerate(todo, 1):
             print(tr(UI_LANG, "kirja.batch_order_line", n=n, id=d.name, folder=pk["folder"], block=pk["block_no"]))
@@ -1726,13 +1743,14 @@ def main(argv=None):
     def parser(name):  # prefiksy flag wyłączone: `--all-f` nie może znaczyć `--all-folders`
         return sub.add_parser(name, allow_abbrev=False)
 
-    def batch_flags(s, paid=False, shuffled=False):
+    def batch_flags(s, paid=False, stage=True):
         s.add_argument("--all", action="store_true")
         s.add_argument("--all-folders", action="store_true")
         if paid:
             s.add_argument("-y", "--yes", action="store_true")
-        if shuffled:
-            s.add_argument("--seed", type=int, help=argparse.SUPPRESS)  # testy: powtarzalna kolejność
+        if stage:  # `prepare` ma własne --limit (liczba nowych bloków)
+            s.add_argument("--limit", type=int)  # N losowych gotowych pakietów; bez folderu = wszystkie foldery
+            s.add_argument("--seed", type=int, help=argparse.SUPPRESS)  # testy: powtarzalny wybór i kolejność
 
     s = parser("scan"); s.add_argument("--folder"); s.add_argument("--json", action="store_true")
     s.add_argument("--blocks", action="store_true")
@@ -1740,7 +1758,7 @@ def main(argv=None):
     s = parser("prepare"); s.add_argument("--folder"); s.add_argument("--limit", type=int, default=1)
     s.add_argument("folder_pos", nargs="?", metavar="FOLDER")
     s.add_argument("--verbose", action="store_true")
-    batch_flags(s)
+    batch_flags(s, stage=False)
     s = parser("draft"); s.add_argument("packet", nargs="*", metavar="ID"); s.add_argument("--force", action="store_true")
     s.add_argument("--provider", choices=sorted(llm_klient.PROVIDERS)); s.add_argument("--model")
     # pomiary: effort inny niż ustalony dla roli (`default` = bez pola)
@@ -1751,9 +1769,9 @@ def main(argv=None):
     s = parser("fill"); s.add_argument("packet", nargs="*", metavar="ID")
     s.add_argument("--provider", choices=sorted(llm_klient.PROVIDERS)); s.add_argument("--model")
     s.add_argument("--effort", choices=EFFORT_CHOICES, help=argparse.SUPPRESS)
-    batch_flags(s, paid=True, shuffled=True)
+    batch_flags(s, paid=True)
     s = parser("judge"); s.add_argument("packet", nargs="*", metavar="ID")
-    batch_flags(s, shuffled=True)
+    batch_flags(s)
     parser("status")
     s = parser("tidy"); s.add_argument("--apply", action="store_true")
     args = ap.parse_args(argv)
@@ -1761,7 +1779,7 @@ def main(argv=None):
         sys.stdout.reconfigure(encoding="utf-8")
     if getattr(args, "folder_pos", None) and not args.folder:  # `prepare <folder>` bez --folder
         args.folder = args.folder_pos
-    if args.cmd in _STAGE and (args.all or args.all_folders):
+    if args.cmd in _STAGE and (args.all or args.all_folders or args.limit is not None):
         try:
             return run_batch(args)
         except Refusal as e:
