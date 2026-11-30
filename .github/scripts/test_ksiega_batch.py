@@ -40,6 +40,10 @@ class _Partia(unittest.TestCase):
         patch = mock.patch.object(K, "evaluate_folder", lambda d: {"ok": True, "reasons": []})
         patch.start()
         self.addCleanup(patch.stop)
+        # sędzia luk używa lematów omorfi, którego runner CI nie ma; tu liczy się partia, nie lematy
+        judge = mock.patch.object(K, "guessed", lambda answer, guess: answer.lower() == guess.strip().lower())
+        judge.start()
+        self.addCleanup(judge.stop)
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -220,10 +224,10 @@ class TestPoAudycie(_Platna):
         self.assertIn(K.tr(K.UI_LANG, "kirja.batch_skipped_folders", count=1, folders=B), out)
 
     def test_wielkosc_liter_w_nazwie_folderu(self):
-        self.pakiet("aaaaaaaaa1", A, 1)
-        code, out = self.run_main("judge", "--all", A.lower())
         if not (self.exp / A.lower()).is_dir():
             self.skipTest("system plików rozróżnia wielkość liter — resolve_folder i tak odmówi")
+        self.pakiet("aaaaaaaaa1", A, 1)
+        code, out = self.run_main("judge", "--all", A.lower())
         self.assertEqual((code, self.wpisy()), (0, ["aaaaaaaaa1"]), out)
 
     def test_ctrl_c_daje_podsumowanie_i_kod_130(self):
