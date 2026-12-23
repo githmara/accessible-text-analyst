@@ -93,6 +93,8 @@ jobs:
           python .github/scripts/test_ksiega_tidy.py
           # Księga: partie --all / --all-folders — bez prefiksów flag, pytanie o koszt, losowa kolejność.
           python .github/scripts/test_ksiega_batch.py
+          # Remis wag omorfi rozstrzyga lemat spaCy (Putin, nie Putta) — funkcja wycięta z notatnika.
+          python .github/scripts/test_lematy_omorfi.py
           # Wspólny moduł z Reżyserem (bajt w bajt) — runner i wektory też wspólne, sam stdlib.
           python czyszczenie_tekstu_wektory.py
           # Drugi wspólny moduł (bajt w bajt): pismo tekstu i język cyrylicy z alfabetów.

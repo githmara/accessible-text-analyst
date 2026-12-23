@@ -4,6 +4,27 @@ All release entries are appended in reverse-chronological order. On GitHub, the 
 
 ---
 
+## v2.2.4 — Finnish lemmas: Putin stays Putin
+
+**Theme.** The Book of the Unsaid refused a healthy Finnish folder because of one lemma, `putta`, a word that is not in the text. It was a mangled *Putin*, and the fault was in the notebook's lemma correction, not in the data.
+
+### What's new
+- **When omorfi gives several readings with the same weight, spaCy's lemma decides.** omorfi knows three proper-noun readings of the form *Putin* (*Putta*, *Putti*, *Putin*), all with weight 0, and the notebook took the first one in the automaton's order. It now takes the reading whose lemma equals spaCy's, and falls back to the old order only when none does. The lowest weight still wins first.
+- The same rule repairs common words: *sinä* no longer becomes `se`, *tilanne* no longer becomes `tila`, *vuotta* gives `vuosi` instead of `vuo`.
+- The threshold of the Book's grammar-leak check is unchanged. On a short text (158 terms) one garbage lemma was enough to cross it (1.27 > 1.0).
+
+**After the update:** exports keep their old lemmas until the notebook is run again on the source. A folder refused because of such a lemma needs that rerun.
+
+### Known limits
+- spaCy is not always right about homonyms, so a few words get a worse lemma than before (*lankoja* → `lanko`, *aivot* → `aivo`).
+
+### Verified
+- New `.github/scripts/test_lematy_omorfi.py` (5 tests, part of the release self-test) uses omorfi's real readings of *Putin*, so it needs neither omorfi nor its automata.
+- The old and the new rule were compared on 38 Finnish export folders: 771 of about 97,000 words get a different lemma. By the rules of the grammar-leak check, 6 bad lemmas disappear and 3 new ones appear, one occurrence each.
+- In the refused folder both occurrences of `putta` are gone and no new bad lemma appears. The full notebook was not rerun for this release.
+
+---
+
 ## v2.2.3 — Book batches: N random packets, from every folder or from one
 
 **Theme.** Batches from 2.2.2 could be narrowed only to a whole folder. A small random sample across the corpus — a few entries a day, without walking one folder block by block — had no form at all.

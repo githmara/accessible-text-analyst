@@ -1405,10 +1405,20 @@ OMORFI_MODEL_CANDIDATES = [
 ]
 
 
+def _wybierz_analize_omorfi(matching, spacy_lemma):
+    """Анализ omorfi с наименьшим весом; при равных весах — тот, чья лемма
+    совпадает с леммой spaCy. Без этого решал порядок автомата: Putin -> *Putta*
+    (все чтения имеют вес 0), tilanne -> *tila*, sinä -> *se*."""
+    best = min(a[3] for a in matching)
+    tied = [a for a in matching if a[3] == best]
+    return next((a for a in tied if a[1].lower() == spacy_lemma.lower()), tied[0])
+
+
 def _build_finnish_omorfi(fi_nlp):
     """Добавляет к финской модели компонент omorfi_lemmas: леммы и UD-морфология
     из словарного анализатора omorfi. В pip-версии omorfi нет контекстной
-    дизамбигуации, поэтому кандидаты фильтруются по UPOS от теггера spaCy;
+    дизамбигуации, поэтому кандидаты фильтруются по UPOS от теггера spaCy,
+    а равные веса разрешает лемма spaCy (_wybierz_analize_omorfi);
     если ни один анализ не совпал по UPOS, остаётся значение spaCy — кроме
     случая, когда лемма spaCy не словарная, а omorfi однозначен (тогда
     берётся только лемма omorfi; для INTJ — лемма повелительных глагольных
@@ -1515,7 +1525,7 @@ def _build_finnish_omorfi(fi_nlp):
                     if len(om_lemmas) == 1 and not next(iter(om_lemmas))[:1].isupper():
                         tok.lemma_ = next(iter(om_lemmas))
                 continue
-            _upos, lemma, feats, _w = min(matching, key=lambda a: a[3])
+            _upos, lemma, feats, _w = _wybierz_analize_omorfi(matching, tok.lemma_)
             tok.lemma_ = lemma
             if feats:
                 try:
