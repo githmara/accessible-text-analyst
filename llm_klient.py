@@ -208,6 +208,10 @@ class LLMReply:
 # parametru to więc nie „bez myślenia”, tylko effort domyślny providera, za
 # który płacimy. Wołający, który wie, ile myślenia mu trzeba, podaje effort;
 # openai_compat go nie dostaje (nieznany endpoint, nieznana nazwa pola).
+# Domyślny effort zależy od modelu: Sonnet 5.5 `high`, Sonnet i Opus 5.6 `medium`.
+# NIE dodawaj tu `max_tokens` bez zapasu na myślenie: myślenie dzieli ten limit
+# z odpowiedzią i na modelach 5.6 mały limit oddaje pusty tekst (zmierzone
+# 2026-12-24 w Reżyserze, `core_llm.ZAPAS_TOKENOW_MYSLENIA_RUNTIME`).
 EFFORT_PROVIDERS = ("openai", "openrouter")
 
 # Modele, które odrzuciły effort — per (provider, adres, model), jak `_NO_TEMPERATURE`.
@@ -246,7 +250,8 @@ def _warn_thinking(settings, effort, ui_lang, after_call=False):
     * krok chce czytelnego myślenia (effort powyżej low), a model go nie odda;
     * krok chce minimum (low), a model myśli zawsze (wyłączyć się nie da);
     * openai_compat: pola myślenia nie ma, model rozumujący myśli z domyślnym effortem.
-    Claude przez OpenRoutera na low myślał 0 tokenów — tam cisza. effort=None = cisza.
+    Claude przez OpenRoutera — cisza: Sonnet 5.5 na low myślał 0 tokenów, a 5.6
+    myśli (do 447 na low), ale jego myślenie wraca czytelne. effort=None = cisza.
     `after_call=False` (przed wywołaniem): tylko compat i unreadable; `True` (po
     udanym wywołaniu z polem): tylko mandatory — model, który odrzuci pole, nie
     rozumuje, więc „myśli zawsze” byłoby nieprawdą (audyt 2.0.1, Z3).
