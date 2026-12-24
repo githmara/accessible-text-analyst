@@ -55,6 +55,20 @@
 # `run_all.py --warnings-as-errors`: czysto (znany TqdmWarning). jupytext 1.19.7 (grupa C):
 # zestaw testów wydania (17 plików + wektory czyszczenia + detektor pism) OK,
 # `jupytext --sync` notatnika bez zmian treści; pip check czysty.
+# Upgrade 2026-12-24 (hold 2.2.5, pełny przegląd środowiska jak przy minorze): transformers
+# 5.27.1, torch 2.16.0, spacy 3.8.21 (thinc 10), scikit-learn 1.10.0, pandas 3.1.2,
+# lxml 6.2.1, fonttools 4.69.1, pypdfium2 5.16.0, protobuf 7.37.1, markdown 3.11.4,
+# pyyaml 6.0.5, rapidocr 3.10.1, winrt-runtime 4.2.1 + projekcje 10.0.28000.3231,
+# islenska 2.3.0 (dane 5.0.1), openai 3.76.1, jupytext 1.19.8, tqdm 4.70.2 — świeży venv
+# z samego manifestu, z najnowszymi zależnościami pośrednimi. run_all.py na korpusie
+# fińskim z sentymentem: 48 plików eksportu bajtowo identycznych z przebiegiem na starych
+# wersjach; `run_all.py --warnings-as-errors`: czysto (znany TqdmWarning). Sondy stare/nowe:
+# 3 PDF-y (w tym naprawa fontów), docx/html/md, 8 modeli spaCy, IceBERT i islandzki NER —
+# identyczne. OCR (5 stron, fi/ru/is + en): zmienia wynik tylko rapidocr 3.10.1 i tylko na
+# rosyjskich stronach słownika — model łaciński przestał dopisywać śmieci z cyrylicy
+# („oo”, „cd”: 6 tokenów na 2 stronach), reszta słów i ramek bez zmian. openai: żywe
+# wywołania llm_klient (OpenAI i OpenRouter, tekst + json_schema), ta sama wersja
+# w bliźniaku Reżysera 19.23.1.
 # Minimalny Python wynika z zależności: 3.12 (numpy 2.5).
 # Nowsze wydania sprawdza `python audyt_zaleznosci.py` (tylko ostrzega).
 # KANON ŚRODOWISKA (od 2026-11-12, bliźniak Reżysera 19.18): każda granica nosi
@@ -68,36 +82,36 @@
 # Środowisko i narzędzia
 ipykernel<7.5  # hold: 1.8.0
 nbstripout<0.10  # hold: 2.1.0
-jupytext<1.20  # hold: 2.2.0
+jupytext<1.20  # hold: 2.2.5
 # Wykonanie notatnika bez interfejsu (CI / skrypty): komórki 0–39, z pominięciem
 # interaktywnej cell_qa_rag, która w trybie wsadowym pada na EOF przy input().
 # Sposób uruchomienia — CLAUDE.md, sekcja "Headless execution (nbclient)".
 nbclient<0.12  # hold: 1.10.1
-pyyaml<6.1  # hold: 2.2.0
+pyyaml<6.1  # hold: 2.2.5
 
 # Parsowanie plików i ekstrakcja tekstu
 pdfplumber<0.12  # hold: 2.2.0
 # Odczyt znaków z fontu osadzonego w PDF, gdy mapa ToUnicode jest ucięta
 # (pdfplumber oddaje wtedy „(cid:N)”). Brak pakietu => takie strony są zgłaszane i pomijane.
-fonttools<4.69  # hold: 1.13.0
+fonttools<4.70  # hold: 2.2.5
 python-docx<1.3  # hold: 1.8.0
 beautifulsoup4<4.16  # hold: 1.8.0
-lxml<6.2  # hold: 1.8.0
+lxml<6.3  # hold: 2.2.5
 requests<2.35  # hold: 1.8.0
 
 # Analiza tekstu i NLP
-spacy<3.9  # hold: 1.13.0
+spacy<3.9  # hold: 2.2.5
 numpy<2.6  # hold: 2.1.0
-pandas<3.2  # hold: 1.13.0
-scikit-learn<1.10  # hold: 1.8.0
-tqdm<4.71  # hold: 1.8.0
+pandas<3.2  # hold: 2.2.5
+scikit-learn<1.11  # hold: 2.2.5
+tqdm<4.71  # hold: 2.2.5
 # Wsparcie dla języka islandzkiego (Hugging Face: IceBERT + icelandic-ner-bert).
 # Odkomentuj obie linie, jeśli analizujesz teksty po islandzku — pozwoli to
 # załadować spaCy + mideind/IceBERT (wektory) i grammatek/icelandic-ner-bert (NER)
 # w komórce cell_model. Pobranie tych modeli to ~1,3 GB przy pierwszym uruchomieniu.
 # Dla pozostałych języków (pl, ru, en, it, fi) te zależności nie są potrzebne.
-# transformers<5.25  # hold: 2.2.0
-# torch<2.16  # hold: 1.13.0
+# transformers<5.28  # hold: 2.2.5
+# torch<2.17  # hold: 2.2.5
 # Opcjonalne doprecyzowanie fińskiej morfologii (komórka cell_model).
 # Odkomentuj linię poniżej, a po instalacji pobierz automaty poleceniem:
 #   omorfi-download
@@ -111,9 +125,9 @@ tqdm<4.71  # hold: 1.8.0
 # omorfi<0.11  # hold: 1.8.0
 
 # Generowanie raportu
-markdown<3.12  # hold: 1.13.0
+markdown<3.12  # hold: 2.2.5
 markdownify<1.3  # hold: 2.1.0
-openai<3.58  # hold: 2.1.0
+openai<3.77  # hold: 2.2.5
 python-dotenv<1.3  # hold: 1.8.0
 
 # Opcjonalna analiza sentymentu (pożywka dla rytuału Vieno i lokalnego rytuału
@@ -130,10 +144,10 @@ python-dotenv<1.3  # hold: 1.8.0
 # Brak którejkolwiek z nich => sentyment jest po prostu pomijany (bez fallbacku),
 # a reszta potoku działa jak dotąd. transformers i torch współdzielone z blokami
 # islandzkim/OCR.
-# transformers<5.25  # hold: 2.2.0
-# torch<2.16  # hold: 1.13.0
+# transformers<5.28  # hold: 2.2.5
+# torch<2.17  # hold: 2.2.5
 # sentencepiece<0.3  # hold: 1.13.0
-# protobuf<7.37  # hold: 1.8.0
+# protobuf<7.38  # hold: 2.2.5
 # tiktoken<0.15  # hold: 1.8.0
 
 # Wsparcie OCR dla skanowanych PDF-ów i obrazów (.png/.jpg/.jpeg/.tif/.tiff/.bmp/.webp):
@@ -142,24 +156,24 @@ python-dotenv<1.3  # hold: 1.8.0
 # każdego języka jest RapidOCR (onnxruntime; modele ~40 MB pobiera sam przy pierwszym
 # użyciu), a język bez silnika Windows czyta Tesseract (tesserocr ma biblioteki w kole;
 # model tessdata_best języka pobierz do tessdata/ — polecenie w README).
-# pypdfium2<5.16  # hold: 1.13.0
-# rapidocr<3.11  # hold: 2.0.0
+# pypdfium2<5.17  # hold: 2.2.5
+# rapidocr<3.11  # hold: 2.2.5
 # onnxruntime<1.33  # hold: 2.0.0
 # tesserocr<2.14  # hold: 2.0.0
 # OCR wbudowany w Windows 10/11 (ocr_windows.py, migracja 2026-11-13): projekcje
 # WinRT przez pywinrt, razem poniżej 1 MB — silniki języków instaluje sam Windows
 # (Ustawienia > Język). Tylko Windows; odkomentuj wszystkie sześć linii naraz.
-# winrt-runtime<4.3  # hold: 2.1.0
-# winrt-Windows.Media.Ocr<4!10.0.28001  # hold: 2.0.0
-# winrt-Windows.Graphics.Imaging<4!10.0.28001  # hold: 2.0.0
-# winrt-Windows.Storage.Streams<4!10.0.28001  # hold: 2.0.0
-# winrt-Windows.Globalization<4!10.0.28001  # hold: 2.0.0
-# winrt-Windows.Foundation<4!10.0.28001  # hold: 2.0.0
+# winrt-runtime<4.3  # hold: 2.2.5
+# winrt-Windows.Media.Ocr<4!10.0.28001  # hold: 2.2.5
+# winrt-Windows.Graphics.Imaging<4!10.0.28001  # hold: 2.2.5
+# winrt-Windows.Storage.Streams<4!10.0.28001  # hold: 2.2.5
+# winrt-Windows.Globalization<4!10.0.28001  # hold: 2.2.5
+# winrt-Windows.Foundation<4!10.0.28001  # hold: 2.2.5
 # Słownik islandzki do głosowania OCR (glosowanie_ocr.py): BÍN przez islenska
 # (~62 MB danych). Potrzebny tylko, gdy `ocr_languages` zawiera "is"; licencja
 # danych CC BY-SA 4.0 — notatnik drukuje uznanie autorstwa przy każdym użyciu.
-# islenska<2.2  # hold: 2.0.0
-# islenska-data<5.1  # hold: 2.0.0
+# islenska<2.4  # hold: 2.2.5
+# islenska-data<5.1  # hold: 2.2.5
 
 # Pełna diagnostyka ostrzeżeń (`python run_all.py --warnings-as-errors`). Tryb
 # pomija config i przepuszcza syntetyczny korpus przez KAŻDY komponent, bo
