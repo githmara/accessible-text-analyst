@@ -4,6 +4,27 @@ All release entries are appended in reverse-chronological order. On GitHub, the 
 
 ---
 
+## v2.2.5 — a fully refreshed environment, cleaner OCR of Russian scans
+
+**Theme.** No new functions. The whole dependency set was moved to the current releases and measured against the previous one, with the thoroughness normally kept for a minor version.
+
+### What's new
+- **23 dependencies moved to newer, tested releases**, among them transformers 5.27.1, torch 2.16.0, spaCy 3.8.21, scikit-learn 1.10.0, pandas 3.1.2, lxml 6.2.1, fonttools 4.69.1, pypdfium2 5.16.0, rapidocr 3.10.1, islenska 2.3.0 and openai 3.76.1. The bounds in `requirements.txt` follow.
+- **Cleaner OCR of Russian scans.** With rapidocr 3.10.1 the Latin-script model no longer adds short Latin fragments ("oo", "cd") that it misread from Cyrillic text.
+
+**After the update:** run `pip install -U -r requirements.txt` in your environment. If you uncommented optional packages, carry them over to the new file first. Existing exports do not need a rerun.
+
+### For developers
+- `llm_klient.py` has a new comment, no new logic: Claude Sonnet 5.6 and Opus 5.6 always think, and thinking shares `max_tokens` with the answer, so a small limit can return empty text. ATA sends no `max_tokens`, so it is not affected; whoever adds one must leave room for thinking.
+
+### Verified
+- A new virtual environment was built from the manifest alone, with the newest indirect dependencies. The local chain (notebook with sentiment, report, shamanic pipeline, Book scan) on a Finnish corpus gave 48 export files with the same content as on the old versions, and `run_all.py --warnings-as-errors` reported nothing new.
+- Old and new versions gave identical results on three PDF files (one with broken font maps), on DOCX, HTML and Markdown samples, on one sentence for each of the eight spaCy models, and on the Icelandic models.
+- OCR was compared on five pages (Finnish, Icelandic and Russian, each with English). On the two Russian pages six stray Latin tokens disappeared; every other word and its position is unchanged.
+- Live calls through `llm_klient` succeeded with OpenAI and OpenRouter, both as text and with a JSON schema.
+
+---
+
 ## v2.2.4 — Finnish lemmas: Putin stays Putin
 
 **Theme.** The Book of the Unsaid refused a healthy Finnish folder because of one lemma, `putta`, a word that is not in the text. It was a mangled *Putin*, and the fault was in the notebook's lemma correction, not in the data.
