@@ -228,6 +228,29 @@ LOW_EFFORT = "low"
 _THINKING_WARNED = set()
 
 
+# Wartości effortu dozwolone w configu (v2.3.0): `kirja_drafter_effort`,
+# `reacts_effort`, `shamanic_effort`. Pomiar 2026-12-25 (Sonnet 5.6, OpenRouter):
+# `high` bywa lepszy od `medium`, ale nierówno i 1,6-1,9 raza drożej — stąd wybór
+# użytkownika zamiast jednej stałej.
+CONFIG_EFFORTS = ("low", "medium", "high")
+
+
+def effort_from_config(cfg, key, ui_lang):
+    """Effort z configu albo None, gdy klucz jest pusty (wtedy decyduje krok).
+
+    Literówka zatrzymuje wołającego PRZED płatnym wywołaniem: cichy powrót do
+    domyślnego effortu wyglądałby jak działające ustawienie.
+    """
+    raw = cfg.get(key)
+    value = "" if raw is None else str(raw).strip().lower()
+    if not value:
+        return None
+    if value not in CONFIG_EFFORTS:
+        raise LLMConfigError(t(ui_lang, "llm.err_unknown_effort", name=key, value=value,
+                               known=", ".join(CONFIG_EFFORTS)))
+    return value
+
+
 def reads_thinking(settings):
     """Czy myślenie tego modelu wraca jako czytelny tekst."""
     return settings.provider == "openrouter" and str(settings.model).startswith("anthropic/")
@@ -236,7 +259,7 @@ def reads_thinking(settings):
 def effective_effort(settings, effort):
     """Effort, który naprawdę pójdzie: powyżej `low` tylko przy czytelnym myśleniu.
 
-    None (rytuały, decyzja „domyślny providera”) przechodzi bez zmian.
+    None (decyzja „domyślny providera”) przechodzi bez zmian.
     """
     if effort and effort != LOW_EFFORT and settings.provider in EFFORT_PROVIDERS \
             and not reads_thinking(settings):
@@ -402,8 +425,7 @@ def chat_text(client, settings, messages, temperature, ui_lang, effort=None):
     Twórcze temperatury rytuałów zostają tam, gdzie model je przyjmuje; model,
     który zna tylko wartość domyślną (gpt-6.x: 400 „Only the default (1) value is
     supported"), dostaje jedno ponowienie bez parametru. Każdy inny błąd leci wyżej.
-    `effort` jak w chat_json (rytuały: None — pieśń ma mieć strukturę, decyzja
-    maintainera 2026-11-16).
+    `effort` jak w chat_json (rytuały: `shamanic_ai.ritual_effort`).
     """
     cache_key = (settings.provider, settings.base_url, settings.model)
     kwargs = {"model": settings.model, "messages": messages}

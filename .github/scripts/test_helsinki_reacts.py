@@ -424,6 +424,22 @@ class TestMain(_Srodowisko):
         _, _, chat = self._main(["Kansio", "--effort", "high"])
         self.assertEqual(chat.call_args.kwargs["effort"], "high")
 
+    def test_effort_z_configu(self):
+        with mock.patch.object(hr, "read_config", lambda *a, **k: {"llm_provider": "openrouter",
+                                                                       "llm_model": "anthropic/claude-sonnet-5.6",
+                                                                       "reacts_effort": "high"}):
+            _, _, chat = self._main(["Kansio"])
+            self.assertEqual(chat.call_args.kwargs["effort"], "high")
+            _, _, chat = self._main(["Kansio", "--effort", "low"])
+            self.assertEqual(chat.call_args.kwargs["effort"], "low")
+
+    def test_literowka_w_effortcie_nic_nie_wysyla(self):
+        with mock.patch.object(hr, "read_config", lambda *a, **k: {"llm_provider": "openrouter", "reacts_effort": "hgih"}):
+            rc, out, chat = self._main(["Kansio"])
+        self.assertEqual(rc, 1)
+        self.assertIn("reacts_effort", out)
+        chat.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

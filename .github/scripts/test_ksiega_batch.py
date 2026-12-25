@@ -334,5 +334,38 @@ class TestPrepare(_Partia):
         self.assertEqual(sorted(p.name for p in self.work.iterdir()), [b["id"] for b in blocks])
 
 
+class TestZnacznikLuki(unittest.TestCase):
+    """v2.3.0: uszkodzony znacznik ({{2b}}, {{1_}}) nie przechodzi po cichu do Księgi."""
+
+    def bledy(self, tekst, answer=""):
+        frags = [{"text": f"Mgła {{{{{n}}}}} tutaj.", "answer": f"salaisuus{n}"} for n in (1, 2, 3)]
+        frags.append({"text": tekst, "answer": answer})
+        truth = SimpleNamespace(paras=["Aivan toinen lause."], contains=lambda a: True)
+        with mock.patch.object(K, "lemmas", lambda w: {w}):
+            errors, _ = K.validate_draft({"roots": ["X"]}, {"fragments": frags}, truth)
+        return errors
+
+    def test_uszkodzone(self):
+        for tekst, znacznik in (("Tuuli {{2b}} vie.", "{{2b}}"), ("Tuuli {{1_}} vie.", "{{1_}}"),
+                                ("Tuuli {4} vie.", "{4}"), ("Tuuli {{4} vie.", "{{4}"),
+                                ("Tuuli {{ 4 }} vie.", "{{"), ("Tuuli 4}} vie.", "}}"),
+                                ("Tuuli ____(4) vie.", "____(4)")):
+            with self.subTest(tekst=tekst):
+                self.assertIn(("err_broken_gap", {"k": 4, "marker": znacznik}), self.bledy(tekst))
+
+    def test_uszkodzony_obok_poprawnego(self):
+        self.assertIn(("err_broken_gap", {"k": 4, "marker": "{{4b}}"}),
+                      self.bledy("Tuuli {{4}} ja {{4b}} vie.", "lumi"))
+
+    def test_poprawne_przechodza(self):
+        for tekst, ans in (("[whispers] Tuuli {{4}} vie — savu…", "lumi"), ("Pelkkää sumua (ja lunta).", "")):
+            with self.subTest(tekst=tekst):
+                self.assertEqual(self.bledy(tekst, ans), [])
+
+    def test_komunikat_dla_modelu(self):
+        tekst = K._render(K.MODEL_LANG, [("err_broken_gap", {"k": 4, "marker": "{{2b}}"})])[0]
+        self.assertIn('"{{2b}}"', tekst)
+
+
 if __name__ == "__main__":
     unittest.main()

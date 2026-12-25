@@ -18,6 +18,21 @@ UI_LANG = get_ui_lang()
 # llm_model, llm_base_url; klucz z golden_key.env przypisany do providera).
 client = None
 LLM_SETTINGS = None
+EFFORT = None  # effort myślenia rytuałów, patrz ritual_effort
+
+
+def ritual_effort(settings, config):
+    """Effort rytuałów: config `shamanic_effort`, a bez niego jawne `medium` dla
+    Claude'a przez OpenRoutera (domyślny effort zależy tam od wersji modelu:
+    Sonnet 5.5 `high`, 5.6 `medium`). Gdzie indziej None = pole nie idzie, jak
+    dotąd: `medium` spadłby na `low` (llm_klient.effective_effort), a tego nikt
+    dla rytuałów nie zmierzył.
+    """
+    chosen = llm_klient.effort_from_config(config, 'shamanic_effort', UI_LANG)
+    if chosen:
+        return chosen
+    return 'medium' if llm_klient.reads_thinking(settings) else None
+
 
 # Cytat z polskiej piosenki ludowej "Mój cygan" — używany w obu promptach jako
 # kotwica obrazu szamana. Angielską glossę dorzucamy w nawiasie, żeby model rozumiał
@@ -142,7 +157,8 @@ CRITICAL OUTPUT RULES:
         [{"role": "system", "content": system_message},
          {"role": "user", "content": prompt}],
         temperature=0.7,
-        ui_lang=UI_LANG
+        ui_lang=UI_LANG,
+        effort=EFFORT
     )
 
     script_content = response.choices[0].message.content
@@ -300,7 +316,8 @@ CRITICAL OUTPUT RULES:
         [{"role": "system", "content": system_message},
          {"role": "user", "content": prompt}],
         temperature=0.8,
-        ui_lang=UI_LANG
+        ui_lang=UI_LANG,
+        effort=EFFORT
     )
 
     script_content = response.choices[0].message.content
@@ -414,7 +431,8 @@ CRITICAL OUTPUT RULES:
         [{"role": "system", "content": system_message},
          {"role": "user", "content": prompt}],
         temperature=0.65,
-        ui_lang=UI_LANG
+        ui_lang=UI_LANG,
+        effort=EFFORT
     )
 
     script_content = response.choices[0].message.content
@@ -458,7 +476,8 @@ def ritual_sami_spark(export_dir, output_dir, lang):
             {"role": "user", "content": prompt}
         ],
         temperature=0.85, # Odrobina szaleństwa i ekspresji
-        ui_lang=UI_LANG
+        ui_lang=UI_LANG,
+        effort=EFFORT
     )
 
     script_content = response.choices[0].message.content
@@ -482,7 +501,9 @@ if __name__ == "__main__":
                                  path=export_directory))
 
         try:
-            llm = llm_klient.resolve(_load_config(), UI_LANG)
+            config = _load_config()
+            llm = llm_klient.resolve(config, UI_LANG)
+            EFFORT = ritual_effort(llm, config)
             client = llm_klient.build_client(llm, UI_LANG)
         except llm_klient.LLMConfigError as e:
             # komunikat ma już własny prefiks — bez opakowania w ai.fatal_error

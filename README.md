@@ -191,11 +191,14 @@ Contents:
   "llm_provider": "",
   "llm_model": "",
   "llm_base_url": "",
+  "shamanic_effort": "",
   "kirja_llm_provider": "",
   "kirja_drafter_model": "",
+  "kirja_drafter_effort": "",
   "kirja_filler_model": "",
   "reacts_llm_provider": "",
   "reacts_model": "",
+  "reacts_effort": "",
   "reacts_lang": "",
   "voices": {
     "katla": "",
@@ -220,11 +223,14 @@ Contents:
 | `llm_provider` | string | LLM provider for `shamanic_ai.py` and the Book: `openai` (default), `openrouter` or `openai_compat`. Each provider reads only its own key from `golden_key.env` — see *LLM providers and keys* below. |
 | `llm_model` | string | Model for that provider. Empty = the provider's default (`gpt-6.1-sol` / `openai/gpt-6.1-sol`); required for `openai_compat`. |
 | `llm_base_url` | string | Endpoint address, read **only** by `openai_compat` (e.g. `http://localhost:1234/v1`). Ignored by `openai` and `openrouter`, whose addresses are fixed. |
+| `shamanic_effort` | string | Thinking effort of the rituals (`shamanic_ai.py`): `low`, `medium` or `high`. Empty = `medium` where the thinking comes back readable (Claude via OpenRouter); elsewhere the field is not sent and the model's own default applies. |
 | `kirja_llm_provider` | string | Optional provider override for the Book (`ksiega_niedomowien.py draft` / `fill`). Empty = `llm_provider`. |
 | `kirja_drafter_model` | string | Model for `draft` (the Book's API drafter). Empty = the provider's default, or `llm_model` when the Book uses the global provider. |
+| `kirja_drafter_effort` | string | Thinking effort of `draft`: `low`, `medium` or `high`. Empty = `high`. Only Claude via OpenRouter gets an effort above `low`; other models get `low`. |
 | `kirja_filler_model` | string | Model for `fill` (the Book's blind gap-filler). Same fallback as `kirja_drafter_model`. |
 | `reacts_llm_provider` | string | Optional provider override for `helsinki_reacts.py`. Empty = `llm_provider`. |
 | `reacts_model` | string | Model for `helsinki_reacts.py`. Empty = the provider's default, or `llm_model` when Helsinki Reacts uses the global provider. |
+| `reacts_effort` | string | Thinking effort of `helsinki_reacts.py`: `low`, `medium` or `high`. Empty = `medium` where the thinking comes back readable, `low` elsewhere. `--effort` takes precedence. |
 | `reacts_lang` | string | Stream language of `helsinki_reacts.py` (a `ui_lang` code). Empty = `ui_lang`. `fi` = the stream in Finnish; any other = its translation with Finnish interjections. |
 
 > **LLM providers and keys.** A key is bound to one host and is never sent anywhere else: `openai` → `OPENAI_API_KEY` → `api.openai.com`; `openrouter` → `OPENROUTER_API_KEY` → `openrouter.ai`; `openai_compat` → `LLM_COMPAT_API_KEY` → `llm_base_url`. The provider is chosen explicitly and never inferred from an address, so pointing one script at another service can neither leak the first service's key nor break the other script. The pre-v1.7.0 key `kirja_filler_base_url` (which sent `OPENAI_API_KEY` to any address) is refused with a migration message. On OpenRouter, model ids carry a vendor prefix (`openai/gpt-4o`, `anthropic/claude-sonnet-5.5`), and the account's privacy settings let you exclude providers that may train on your prompts.
@@ -412,7 +418,7 @@ A satirical stream script: Valtteri, a streamer from Helsinki, reacts to a recor
 
 **The Book of the Unsaid (`--kirja`).** For a folder with an entry in `Sanomattomien_kirja.md`, the chat gets the entry's misty text and the blind filler's missed guesses as theories to argue about. The answer key never reaches the model, and a fixed rule keeps Valtteri from comparing a gap with the recording, because the gaps hide words from that same recording. Without an entry the stream is made without the Book.
 
-Provider and model: `reacts_llm_provider` / `reacts_model` (empty = `llm_provider` / `llm_model`), overridden by `--provider` / `--model`. Thinking effort: `medium` where the thinking comes back readable (Claude via OpenRouter), `low` elsewhere; `--effort low|medium|high` overrides it. Every input is read before the first call, so an empty or non-UTF-8 file stops the run at no cost. A reply shorter than `--min-chars` (1500) is rejected as a refusal and kept in `_streams/<name>.rejected.md`. Readable thinking (Claude via OpenRouter) is saved next to the stream as `_streams/<name>.thinking.txt`, with the provider, model, effort actually sent and reasoning token count in its header; a rejected reply gets `<name>.rejected.thinking.txt`.
+Provider and model: `reacts_llm_provider` / `reacts_model` (empty = `llm_provider` / `llm_model`), overridden by `--provider` / `--model`. Thinking effort: `medium` where the thinking comes back readable (Claude via OpenRouter), `low` elsewhere; `reacts_effort` in the config overrides it, and `--effort low|medium|high` overrides both. Every input is read before the first call, so an empty or non-UTF-8 file stops the run at no cost. A reply shorter than `--min-chars` (1500) is rejected as a refusal and kept in `_streams/<name>.rejected.md`. Readable thinking (Claude via OpenRouter) is saved next to the stream as `_streams/<name>.thinking.txt`, with the provider, model, effort actually sent and reasoning token count in its header; a rejected reply gets `<name>.rejected.thinking.txt`.
 
 > **Privacy & cost.** The whole text of every recording goes to the configured provider, a paid API, and the script says so before the first call. The result is satire about the material written by AI: read it before you share it, especially when it names real people — nothing checks what the model attributes to them.
 

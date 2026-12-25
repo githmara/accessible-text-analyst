@@ -191,11 +191,14 @@ Contenu :
   "llm_provider": "",
   "llm_model": "",
   "llm_base_url": "",
+  "shamanic_effort": "",
   "kirja_llm_provider": "",
   "kirja_drafter_model": "",
+  "kirja_drafter_effort": "",
   "kirja_filler_model": "",
   "reacts_llm_provider": "",
   "reacts_model": "",
+  "reacts_effort": "",
   "reacts_lang": "",
   "voices": {
     "katla": "",
@@ -220,11 +223,14 @@ Contenu :
 | `llm_provider` | string | Fournisseur LLM pour `shamanic_ai.py` et le Livre : `openai` (par défaut), `openrouter` ou `openai_compat`. Chaque fournisseur ne lit que sa propre clé dans `golden_key.env` — voir *Fournisseurs LLM et clés* ci-dessous. |
 | `llm_model` | string | Modèle pour ce fournisseur. Vide = le modèle par défaut du fournisseur (`gpt-6.1-sol` / `openai/gpt-6.1-sol`) ; obligatoire pour `openai_compat`. |
 | `llm_base_url` | string | Adresse du point de terminaison, lue **uniquement** par `openai_compat` (par ex. `http://localhost:1234/v1`). Ignorée par `openai` et `openrouter`, dont les adresses sont fixes. |
+| `shamanic_effort` | string | Effort de réflexion des rituels (`shamanic_ai.py`) : `low`, `medium` ou `high`. Vide = `medium` là où la réflexion revient lisible (Claude via OpenRouter) ; ailleurs, le champ n’est pas envoyé et la valeur par défaut du modèle s’applique. |
 | `kirja_llm_provider` | string | Fournisseur de remplacement optionnel pour le Livre (`ksiega_niedomowien.py draft` / `fill`). Vide = `llm_provider`. |
 | `kirja_drafter_model` | string | Modèle pour `draft` (le rédacteur par API du Livre). Vide = le modèle par défaut du fournisseur, ou `llm_model` quand le Livre utilise le fournisseur global. |
+| `kirja_drafter_effort` | string | Effort de réflexion de `draft` : `low`, `medium` ou `high`. Vide = `high`. Seul Claude via OpenRouter reçoit un effort supérieur à `low` ; les autres modèles reçoivent `low`. |
 | `kirja_filler_model` | string | Modèle pour `fill` (le remplisseur aveugle de trous du Livre). Même repli que `kirja_drafter_model`. |
 | `reacts_llm_provider` | string | Remplacement facultatif du fournisseur pour `helsinki_reacts.py`. Vide = `llm_provider`. |
 | `reacts_model` | string | Modèle pour `helsinki_reacts.py`. Vide = celui du fournisseur par défaut, ou `llm_model` quand Helsinki Reacts utilise le fournisseur global. |
+| `reacts_effort` | string | Effort de réflexion de `helsinki_reacts.py` : `low`, `medium` ou `high`. Vide = `medium` là où la réflexion revient lisible, `low` ailleurs. `--effort` est prioritaire. |
 | `reacts_lang` | string | Langue du live de `helsinki_reacts.py` (un code `ui_lang`). Vide = `ui_lang`. `fi` = le live en finnois ; toute autre = sa traduction avec des interjections finnoises. |
 
 > **Fournisseurs LLM et clés.** Une clé est liée à un seul hôte et n’est jamais envoyée ailleurs : `openai` → `OPENAI_API_KEY` → `api.openai.com` ; `openrouter` → `OPENROUTER_API_KEY` → `openrouter.ai` ; `openai_compat` → `LLM_COMPAT_API_KEY` → `llm_base_url`. Le fournisseur est choisi explicitement et jamais déduit d’une adresse, si bien que diriger un script vers un autre service ne peut ni divulguer la clé du premier service ni casser l’autre script. La clé `kirja_filler_base_url`, antérieure à la v1.7.0 (qui envoyait `OPENAI_API_KEY` à n’importe quelle adresse), est refusée avec un message de migration. Sur OpenRouter, les identifiants de modèle portent un préfixe de l’éditeur (`openai/gpt-4o`, `anthropic/claude-sonnet-5.5`), et les paramètres de confidentialité du compte permettent d’exclure les fournisseurs susceptibles de s’entraîner sur vos prompts.
@@ -412,7 +418,7 @@ Script satirique d’un live : Valtteri, streamer d’Helsinki, réagit avec son
 
 **Le Livre du Non-Dit (`--kirja`).** Pour un dossier ayant une entrée dans `Sanomattomien_kirja.md`, le chat reçoit le texte brumeux de l’entrée et les essais manqués du remplisseur aveugle comme théories à débattre. La clé des réponses n’atteint jamais le modèle, et une règle fixe empêche Valtteri de rapprocher une lacune de l’enregistrement, car les lacunes cachent des mots de ce même enregistrement. Sans entrée, le live se fait sans le Livre.
 
-Fournisseur et modèle : `reacts_llm_provider` / `reacts_model` (vides = `llm_provider` / `llm_model`), remplacés par `--provider` / `--model`. Effort de réflexion : `medium` là où la réflexion revient lisible (Claude via OpenRouter), `low` ailleurs ; `--effort low|medium|high` le remplace. Toutes les entrées sont lues avant le premier appel : un fichier vide ou hors UTF-8 arrête donc l’exécution sans frais. Une réponse plus courte que `--min-chars` (1500) est rejetée comme un refus et conservée dans `_streams/<nom>.rejected.md`. La réflexion lisible (Claude via OpenRouter) est enregistrée à côté du stream sous `_streams/<nom>.thinking.txt`, avec en en-tête le fournisseur, le modèle, l'effort réellement envoyé et le nombre de tokens de raisonnement ; une réponse rejetée reçoit `<nom>.rejected.thinking.txt`.
+Fournisseur et modèle : `reacts_llm_provider` / `reacts_model` (vides = `llm_provider` / `llm_model`), remplacés par `--provider` / `--model`. Effort de réflexion : `medium` là où la réflexion revient lisible (Claude via OpenRouter), `low` ailleurs ; `reacts_effort` dans la configuration le remplace, et `--effort low|medium|high` remplace les deux. Toutes les entrées sont lues avant le premier appel : un fichier vide ou hors UTF-8 arrête donc l’exécution sans frais. Une réponse plus courte que `--min-chars` (1500) est rejetée comme un refus et conservée dans `_streams/<nom>.rejected.md`. La réflexion lisible (Claude via OpenRouter) est enregistrée à côté du stream sous `_streams/<nom>.thinking.txt`, avec en en-tête le fournisseur, le modèle, l'effort réellement envoyé et le nombre de tokens de raisonnement ; une réponse rejetée reçoit `<nom>.rejected.thinking.txt`.
 
 > **Confidentialité et coût.** Tout le texte de chaque enregistrement part vers le fournisseur configuré, une API payante ; le script le signale avant le premier appel. Le résultat est une satire du matériau écrite par une IA : lisez-la avant de la partager, surtout si elle nomme des personnes réelles — rien ne vérifie ce que le modèle leur attribue.
 

@@ -191,11 +191,14 @@ Inhalt:
   "llm_provider": "",
   "llm_model": "",
   "llm_base_url": "",
+  "shamanic_effort": "",
   "kirja_llm_provider": "",
   "kirja_drafter_model": "",
+  "kirja_drafter_effort": "",
   "kirja_filler_model": "",
   "reacts_llm_provider": "",
   "reacts_model": "",
+  "reacts_effort": "",
   "reacts_lang": "",
   "voices": {
     "katla": "",
@@ -220,11 +223,14 @@ Inhalt:
 | `llm_provider` | string | LLM-Anbieter für `shamanic_ai.py` und das Buch: `openai` (Standard), `openrouter` oder `openai_compat`. Jeder Anbieter liest nur seinen eigenen Schlüssel aus `golden_key.env` — siehe *LLM-Anbieter und Schlüssel* unten. |
 | `llm_model` | string | Modell für diesen Anbieter. Leer = das Standardmodell des Anbieters (`gpt-6.1-sol` / `openai/gpt-6.1-sol`); Pflicht für `openai_compat`. |
 | `llm_base_url` | string | Adresse des Endpunkts, gelesen **nur** von `openai_compat` (z. B. `http://localhost:1234/v1`). Von `openai` und `openrouter` ignoriert, deren Adressen fest sind. |
+| `shamanic_effort` | string | Denkaufwand der Rituale (`shamanic_ai.py`): `low`, `medium` oder `high`. Leer = `medium`, wo das Denken lesbar zurückkommt (Claude über OpenRouter); sonst wird das Feld nicht gesendet und es gilt der Standard des Modells. |
 | `kirja_llm_provider` | string | Optionaler abweichender Anbieter für das Buch (`ksiega_niedomowien.py draft` / `fill`). Leer = `llm_provider`. |
 | `kirja_drafter_model` | string | Modell für `draft` (den API-Entwurfsschreiber des Buchs). Leer = das Standardmodell des Anbieters oder `llm_model`, wenn das Buch den globalen Anbieter verwendet. |
+| `kirja_drafter_effort` | string | Denkaufwand für `draft`: `low`, `medium` oder `high`. Leer = `high`. Einen Aufwand über `low` bekommt nur Claude über OpenRouter; andere Modelle bekommen `low`. |
 | `kirja_filler_model` | string | Modell für `fill` (den blinden Lückenfüller des Buchs). Gleicher Rückfall wie bei `kirja_drafter_model`. |
 | `reacts_llm_provider` | string | Optionale Überschreibung des Anbieters für `helsinki_reacts.py`. Leer = `llm_provider`. |
 | `reacts_model` | string | Modell für `helsinki_reacts.py`. Leer = Standard des Anbieters oder `llm_model`, wenn Helsinki Reacts den globalen Anbieter nutzt. |
+| `reacts_effort` | string | Denkaufwand für `helsinki_reacts.py`: `low`, `medium` oder `high`. Leer = `medium`, wo das Denken lesbar zurückkommt, sonst `low`. `--effort` hat Vorrang. |
 | `reacts_lang` | string | Sprache des Streams von `helsinki_reacts.py` (ein `ui_lang`-Code). Leer = `ui_lang`. `fi` = der Stream auf Finnisch; jede andere = seine Übersetzung mit finnischen Einwürfen. |
 
 > **LLM-Anbieter und Schlüssel.** Ein Schlüssel ist an einen Host gebunden und wird nie anderswohin geschickt: `openai` → `OPENAI_API_KEY` → `api.openai.com`; `openrouter` → `OPENROUTER_API_KEY` → `openrouter.ai`; `openai_compat` → `LLM_COMPAT_API_KEY` → `llm_base_url`. Der Anbieter wird ausdrücklich gewählt und nie aus einer Adresse abgeleitet, sodass das Umlenken eines Skripts auf einen anderen Dienst weder den Schlüssel des ersten Dienstes preisgeben noch das andere Skript kaputtmachen kann. Der Schlüssel `kirja_filler_base_url` aus der Zeit vor v1.7.0 (der `OPENAI_API_KEY` an beliebige Adressen schickte) wird mit einer Migrationsmeldung abgelehnt. Bei OpenRouter tragen Modell-IDs ein Herstellerpräfix (`openai/gpt-4o`, `anthropic/claude-sonnet-5.5`), und in den Datenschutzeinstellungen des Kontos lassen sich Anbieter ausschließen, die mit deinen Prompts trainieren dürfen.
@@ -412,7 +418,7 @@ Ein satirisches Stream-Skript: Valtteri, ein Streamer aus Helsinki, reagiert mit
 
 **Das Buch des Ungesagten (`--kirja`).** Für einen Ordner mit einem Eintrag in `Sanomattomien_kirja.md` bekommt der Chat den nebligen Text des Eintrags und die Fehlversuche des blinden Lückenfüllers als Theorien zum Streiten. Der Antwortschlüssel erreicht das Modell nie, und eine feste Regel hindert Valtteri daran, eine Lücke mit der Aufnahme zu vergleichen, denn die Lücken verbergen Wörter aus derselben Aufnahme. Ohne Eintrag entsteht der Stream ohne das Buch.
 
-Anbieter und Modell: `reacts_llm_provider` / `reacts_model` (leer = `llm_provider` / `llm_model`), überschrieben von `--provider` / `--model`. Denkaufwand: `medium`, wo das Denken lesbar zurückkommt (Claude über OpenRouter), sonst `low`; `--effort low|medium|high` überschreibt ihn. Jede Eingabe wird vor dem ersten Aufruf gelesen, daher stoppt eine leere oder nicht UTF-8-kodierte Datei den Lauf ohne Kosten. Eine Antwort, die kürzer als `--min-chars` (1500) ist, wird als Ablehnung verworfen und in `_streams/<name>.rejected.md` aufbewahrt. Lesbares Denken (Claude über OpenRouter) wird neben dem Stream als `_streams/<name>.thinking.txt` gespeichert, im Kopf Anbieter, Modell, tatsächlich gesendeter Effort und Zahl der Reasoning-Tokens; eine verworfene Antwort bekommt `<name>.rejected.thinking.txt`.
+Anbieter und Modell: `reacts_llm_provider` / `reacts_model` (leer = `llm_provider` / `llm_model`), überschrieben von `--provider` / `--model`. Denkaufwand: `medium`, wo das Denken lesbar zurückkommt (Claude über OpenRouter), sonst `low`; `reacts_effort` in der Konfiguration überschreibt ihn, und `--effort low|medium|high` überschreibt beide. Jede Eingabe wird vor dem ersten Aufruf gelesen, daher stoppt eine leere oder nicht UTF-8-kodierte Datei den Lauf ohne Kosten. Eine Antwort, die kürzer als `--min-chars` (1500) ist, wird als Ablehnung verworfen und in `_streams/<name>.rejected.md` aufbewahrt. Lesbares Denken (Claude über OpenRouter) wird neben dem Stream als `_streams/<name>.thinking.txt` gespeichert, im Kopf Anbieter, Modell, tatsächlich gesendeter Effort und Zahl der Reasoning-Tokens; eine verworfene Antwort bekommt `<name>.rejected.thinking.txt`.
 
 > **Datenschutz und Kosten.** Der gesamte Text jeder Aufnahme geht an den konfigurierten Anbieter, eine kostenpflichtige API; das Skript sagt das vor dem ersten Aufruf. Das Ergebnis ist von KI geschriebene Satire über das Material: Lies es, bevor du es teilst, besonders wenn es echte Personen nennt — nichts prüft, was das Modell ihnen zuschreibt.
 

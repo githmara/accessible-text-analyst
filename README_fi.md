@@ -191,11 +191,14 @@ Sisältö:
   "llm_provider": "",
   "llm_model": "",
   "llm_base_url": "",
+  "shamanic_effort": "",
   "kirja_llm_provider": "",
   "kirja_drafter_model": "",
+  "kirja_drafter_effort": "",
   "kirja_filler_model": "",
   "reacts_llm_provider": "",
   "reacts_model": "",
+  "reacts_effort": "",
   "reacts_lang": "",
   "voices": {
     "katla": "",
@@ -220,11 +223,14 @@ Sisältö:
 | `llm_provider` | string | LLM-palveluntarjoaja skriptille `shamanic_ai.py` ja Kirjalle: `openai` (oletus), `openrouter` tai `openai_compat`. Jokainen palveluntarjoaja lukee tiedostosta `golden_key.env` vain oman avaimensa — ks. *LLM-palveluntarjoajat ja avaimet* alla. |
 | `llm_model` | string | Malli tälle palveluntarjoajalle. Tyhjä = palveluntarjoajan oletus (`gpt-6.1-sol` / `openai/gpt-6.1-sol`); pakollinen `openai_compat`-tilassa. |
 | `llm_base_url` | string | Osoite, jonka lukee **vain** `openai_compat` (esim. `http://localhost:1234/v1`). `openai` ja `openrouter` ohittavat sen, koska niiden osoitteet ovat kiinteät. |
+| `shamanic_effort` | string | Rituaalien (`shamanic_ai.py`) ajattelun taso: `low`, `medium` tai `high`. Tyhjä = `medium`, kun ajattelu palaa luettavana (Claude OpenRouterin kautta); muuten kenttää ei lähetetä ja mallin oma oletus pätee. |
 | `kirja_llm_provider` | string | Valinnainen palveluntarjoajan ohitus Kirjalle (`ksiega_niedomowien.py draft` / `fill`). Tyhjä = `llm_provider`. |
 | `kirja_drafter_model` | string | Malli komennolle `draft` (Kirjan luonnosten kirjoittaja API:n kautta). Tyhjä = palveluntarjoajan oletus tai `llm_model`, kun Kirja käyttää yleistä palveluntarjoajaa. |
+| `kirja_drafter_effort` | string | Komennon `draft` ajattelun taso: `low`, `medium` tai `high`. Tyhjä = `high`. Tasoa `low` korkeamman saa vain Claude OpenRouterin kautta; muut mallit saavat tason `low`. |
 | `kirja_filler_model` | string | Malli komennolle `fill` (Kirjan sokea aukkojen täyttäjä). Sama varavaihtoehto kuin `kirja_drafter_model`. |
 | `reacts_llm_provider` | string | Valinnainen palveluntarjoajan ohitus `helsinki_reacts.py`:lle. Tyhjä = `llm_provider`. |
 | `reacts_model` | string | Malli `helsinki_reacts.py`:lle. Tyhjä = palveluntarjoajan oletus tai `llm_model`, kun Helsinki Reacts käyttää yleistä palveluntarjoajaa. |
+| `reacts_effort` | string | Skriptin `helsinki_reacts.py` ajattelun taso: `low`, `medium` tai `high`. Tyhjä = `medium`, kun ajattelu palaa luettavana, muuten `low`. Valitsin `--effort` on etusijalla. |
 | `reacts_lang` | string | `helsinki_reacts.py`:n striimin kieli (`ui_lang`-koodi). Tyhjä = `ui_lang`. `fi` = striimi suomeksi; mikä tahansa muu = sen käännös suomenkielisin välihuudahduksin. |
 
 > **LLM-palveluntarjoajat ja avaimet.** Avain on sidottu yhteen palvelimeen, eikä sitä koskaan lähetetä muualle: `openai` → `OPENAI_API_KEY` → `api.openai.com`; `openrouter` → `OPENROUTER_API_KEY` → `openrouter.ai`; `openai_compat` → `LLM_COMPAT_API_KEY` → `llm_base_url`. Palveluntarjoaja valitaan erikseen eikä sitä koskaan päätellä osoitteesta, joten yhden skriptin ohjaaminen toiseen palveluun ei voi vuotaa ensimmäisen palvelun avainta eikä rikkoa toista skriptiä. Ennen v1.7.0:aa käytetty avain `kirja_filler_base_url` (se lähetti `OPENAI_API_KEY`-avaimen mihin tahansa osoitteeseen) hylätään siirto-ohjeen kanssa. OpenRouterissa mallitunnuksissa on toimittajan etuliite (`openai/gpt-4o`, `anthropic/claude-sonnet-5.5`), ja tilin yksityisyysasetuksilla voi sulkea pois toimittajat, jotka saattavat kouluttaa malleja kehotteillasi.
@@ -412,7 +418,7 @@ Satiirinen striimikäsikirjoitus: helsinkiläinen striimaaja Valtteri reagoi cha
 
 **Sanomattomien kirja (`--kirja`).** Kansiolle, jolla on merkintä tiedostossa `Sanomattomien_kirja.md`, chat saa merkinnän usvaisen tekstin ja sokean täyttäjän ohilaukaukset teorioiksi, joista kiistellä. Vastausavain ei koskaan päädy mallille, ja kiinteä sääntö estää Valtteria vertaamasta aukkoa tallenteeseen, koska aukot kätkevät saman tallenteen sanoja. Ilman merkintää striimi tehdään ilman kirjaa.
 
-Palveluntarjoaja ja malli: `reacts_llm_provider` / `reacts_model` (tyhjä = `llm_provider` / `llm_model`), jotka valitsimet `--provider` / `--model` ohittavat. Ajattelun taso: `medium`, kun ajattelu palaa luettavana (Claude OpenRouterin kautta), muuten `low`; valitsin `--effort low|medium|high` ohittaa sen. Jokainen syöte luetaan ennen ensimmäistä kutsua, joten tyhjä tai muu kuin UTF-8-tiedosto pysäyttää ajon maksutta. Valitsimen `--min-chars` (1500) arvoa lyhyempi vastaus hylätään kieltäytymisenä ja säilytetään tiedostossa `_streams/<nimi>.rejected.md`. Luettava ajattelu (Claude OpenRouterin kautta) tallennetaan striimin viereen nimellä `_streams/<nimi>.thinking.txt`; otsakkeessa ovat palveluntarjoaja, malli, todella lähetetty effort ja päättelytokenien määrä. Hylätty vastaus saa tiedoston `<nimi>.rejected.thinking.txt`.
+Palveluntarjoaja ja malli: `reacts_llm_provider` / `reacts_model` (tyhjä = `llm_provider` / `llm_model`), jotka valitsimet `--provider` / `--model` ohittavat. Ajattelun taso: `medium`, kun ajattelu palaa luettavana (Claude OpenRouterin kautta), muuten `low`; asetus `reacts_effort` ohittaa sen, ja valitsin `--effort low|medium|high` ohittaa molemmat. Jokainen syöte luetaan ennen ensimmäistä kutsua, joten tyhjä tai muu kuin UTF-8-tiedosto pysäyttää ajon maksutta. Valitsimen `--min-chars` (1500) arvoa lyhyempi vastaus hylätään kieltäytymisenä ja säilytetään tiedostossa `_streams/<nimi>.rejected.md`. Luettava ajattelu (Claude OpenRouterin kautta) tallennetaan striimin viereen nimellä `_streams/<nimi>.thinking.txt`; otsakkeessa ovat palveluntarjoaja, malli, todella lähetetty effort ja päättelytokenien määrä. Hylätty vastaus saa tiedoston `<nimi>.rejected.thinking.txt`.
 
 > **Yksityisyys ja kustannukset.** Jokaisen tallenteen koko teksti lähetetään määritetylle palveluntarjoajalle, ja se on maksullinen rajapinta; skripti kertoo tästä ennen ensimmäistä kutsua. Tulos on tekoälyn kirjoittamaa satiiria aineistosta: lue se ennen jakamista, varsinkin jos siinä mainitaan oikeita ihmisiä — mikään ei tarkista, mitä malli heistä väittää.
 

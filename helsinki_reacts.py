@@ -15,7 +15,8 @@ in plain Finnish; any other language = its translation with Finnish interjection
 
 Provider: llm_klient, `reacts_llm_provider` / `reacts_model` (empty = the global ones);
 `--provider` / `--model` override both. Thinking effort: `medium` where the thinking comes
-back readable (Claude via OpenRouter), `low` elsewhere, unless `--effort` says otherwise.
+back readable (Claude via OpenRouter), `low` elsewhere, unless `--effort` or the config key
+`reacts_effort` says otherwise.
 Paid API: the text of every recording leaves the machine, and the script says so before
 the first call. Everything is read and checked BEFORE that call, so a broken input costs
 nothing.
@@ -159,15 +160,16 @@ def language_block(code):
     return LANGUAGE_TRANSLATED.format(language=LANGUAGE_NAMES[code])
 
 
-def effort_for(settings, cli_effort):
-    """--effort, otherwise medium where the thinking is readable and low elsewhere.
+def effort_for(settings, chosen):
+    """The chosen effort (--effort > config `reacts_effort`), otherwise medium where the
+    thinking is readable and low elsewhere.
 
     A rule-heavy creative task needs some thinking; llm_klient forces anything above low
     down to low on models whose thinking cannot be read (paid and never seen), so the
     automatic choice asks for medium only where it is actually sent.
     """
-    if cli_effort:
-        return cli_effort
+    if chosen:
+        return chosen
     return "medium" if llm_klient.reads_thinking(settings) else "low"
 
 
@@ -574,11 +576,12 @@ def main(argv=None):
         settings = llm_klient.resolve(cfg, UI_LANG, provider_key="reacts_llm_provider",
                                       provider=args.provider,
                                       model=args.model or cfg.get("reacts_model"))
+        effort = effort_for(settings, args.effort
+                            or llm_klient.effort_from_config(cfg, "reacts_effort", UI_LANG))
         llm = (settings, llm_klient.build_client(settings, UI_LANG))
     except llm_klient.LLMConfigError as error:
         print(error)
         return 1
-    effort = effort_for(settings, args.effort)
     print(t(UI_LANG, "llm.info_provider", provider=settings.provider, model=settings.model,
             endpoint=settings.endpoint))
     print(t(UI_LANG, "reacts.info_privacy", count=len(resolved), endpoint=settings.endpoint))

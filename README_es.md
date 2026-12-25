@@ -191,11 +191,14 @@ Contenido:
   "llm_provider": "",
   "llm_model": "",
   "llm_base_url": "",
+  "shamanic_effort": "",
   "kirja_llm_provider": "",
   "kirja_drafter_model": "",
+  "kirja_drafter_effort": "",
   "kirja_filler_model": "",
   "reacts_llm_provider": "",
   "reacts_model": "",
+  "reacts_effort": "",
   "reacts_lang": "",
   "voices": {
     "katla": "",
@@ -220,11 +223,14 @@ Contenido:
 | `llm_provider` | string | Proveedor LLM para `shamanic_ai.py` y el Libro: `openai` (por defecto), `openrouter` u `openai_compat`. Cada proveedor lee solo su propia clave de `golden_key.env` — ver *Proveedores LLM y claves* más abajo. |
 | `llm_model` | string | Modelo para ese proveedor. Vacío = el modelo predeterminado del proveedor (`gpt-6.1-sol` / `openai/gpt-6.1-sol`); obligatorio para `openai_compat`. |
 | `llm_base_url` | string | Dirección del endpoint, leída **solo** por `openai_compat` (p. ej. `http://localhost:1234/v1`). `openai` y `openrouter` la ignoran, porque sus direcciones son fijas. |
+| `shamanic_effort` | string | Esfuerzo de razonamiento de los rituales (`shamanic_ai.py`): `low`, `medium` o `high`. Vacío = `medium` donde el razonamiento vuelve legible (Claude por OpenRouter); en los demás casos el campo no se envía y rige el valor predeterminado del modelo. |
 | `kirja_llm_provider` | string | Proveedor alternativo opcional para el Libro (`ksiega_niedomowien.py draft` / `fill`). Vacío = `llm_provider`. |
 | `kirja_drafter_model` | string | Modelo para `draft` (el redactor por API del Libro). Vacío = el modelo predeterminado del proveedor, o `llm_model` cuando el Libro usa el proveedor global. |
+| `kirja_drafter_effort` | string | Esfuerzo de razonamiento de `draft`: `low`, `medium` o `high`. Vacío = `high`. Solo Claude por OpenRouter recibe un esfuerzo superior a `low`; los demás modelos reciben `low`. |
 | `kirja_filler_model` | string | Modelo para `fill` (el rellenador ciego de huecos del Libro). Misma alternativa que `kirja_drafter_model`. |
 | `reacts_llm_provider` | string | Sustitución opcional del proveedor para `helsinki_reacts.py`. Vacío = `llm_provider`. |
 | `reacts_model` | string | Modelo para `helsinki_reacts.py`. Vacío = el predeterminado del proveedor, o `llm_model` cuando Helsinki Reacts usa el proveedor global. |
+| `reacts_effort` | string | Esfuerzo de razonamiento de `helsinki_reacts.py`: `low`, `medium` o `high`. Vacío = `medium` donde el razonamiento vuelve legible y `low` en los demás casos. `--effort` tiene prioridad. |
 | `reacts_lang` | string | Idioma del directo de `helsinki_reacts.py` (un código de `ui_lang`). Vacío = `ui_lang`. `fi` = el directo en finés; cualquier otro = su traducción con interjecciones en finés. |
 
 > **Proveedores LLM y claves.** Una clave está ligada a un solo host y nunca se envía a otro sitio: `openai` → `OPENAI_API_KEY` → `api.openai.com`; `openrouter` → `OPENROUTER_API_KEY` → `openrouter.ai`; `openai_compat` → `LLM_COMPAT_API_KEY` → `llm_base_url`. El proveedor se elige explícitamente y nunca se deduce de una dirección, así que apuntar un script a otro servicio no puede filtrar la clave del primer servicio ni romper el otro script. La clave anterior a la v1.7.0 `kirja_filler_base_url` (que enviaba `OPENAI_API_KEY` a cualquier dirección) se rechaza con un mensaje de migración. En OpenRouter, los ID de modelo llevan un prefijo del fabricante (`openai/gpt-4o`, `anthropic/claude-sonnet-5.5`), y los ajustes de privacidad de la cuenta permiten excluir a los proveedores que puedan entrenar con tus prompts.
@@ -412,7 +418,7 @@ Guion satírico de un directo: Valtteri, un streamer de Helsinki, reacciona con 
 
 **El Libro de lo No Dicho (`--kirja`).** Para una carpeta con una entrada en `Sanomattomien_kirja.md`, el chat recibe el texto brumoso de la entrada y los intentos fallidos del rellenador ciego como teorías para discutir. La clave de respuestas nunca llega al modelo, y una regla fija impide que Valtteri compare un hueco con la grabación, porque los huecos esconden palabras de esa misma grabación. Sin entrada, el directo se hace sin el Libro.
 
-Proveedor y modelo: `reacts_llm_provider` / `reacts_model` (vacíos = `llm_provider` / `llm_model`), sustituidos por `--provider` / `--model`. Esfuerzo de razonamiento: `medium` donde el razonamiento vuelve legible (Claude por OpenRouter) y `low` en los demás casos; lo sustituye `--effort low|medium|high`. Todas las entradas se leen antes de la primera llamada, así que un archivo vacío o que no esté en UTF-8 detiene la ejecución sin coste. Una respuesta más corta que `--min-chars` (1500) se descarta como negativa y se conserva en `_streams/<nombre>.rejected.md`. El razonamiento legible (Claude vía OpenRouter) se guarda junto al stream como `_streams/<nombre>.thinking.txt`, con el proveedor, el modelo, el effort realmente enviado y los tokens de razonamiento en la cabecera; una respuesta rechazada recibe `<nombre>.rejected.thinking.txt`.
+Proveedor y modelo: `reacts_llm_provider` / `reacts_model` (vacíos = `llm_provider` / `llm_model`), sustituidos por `--provider` / `--model`. Esfuerzo de razonamiento: `medium` donde el razonamiento vuelve legible (Claude por OpenRouter) y `low` en los demás casos; lo sustituye `reacts_effort` en la configuración, y a ambos `--effort low|medium|high`. Todas las entradas se leen antes de la primera llamada, así que un archivo vacío o que no esté en UTF-8 detiene la ejecución sin coste. Una respuesta más corta que `--min-chars` (1500) se descarta como negativa y se conserva en `_streams/<nombre>.rejected.md`. El razonamiento legible (Claude vía OpenRouter) se guarda junto al stream como `_streams/<nombre>.thinking.txt`, con el proveedor, el modelo, el effort realmente enviado y los tokens de razonamiento en la cabecera; una respuesta rechazada recibe `<nombre>.rejected.thinking.txt`.
 
 > **Privacidad y coste.** Todo el texto de cada grabación va al proveedor configurado, que es una API de pago; el script lo avisa antes de la primera llamada. El resultado es una sátira sobre el material escrita por IA: léela antes de compartirla, sobre todo si nombra a personas reales; nada comprueba lo que el modelo les atribuye.
 

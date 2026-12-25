@@ -2,7 +2,8 @@
 
 Modele rozumujące myślą zawsze; brak pola = effort domyślny providera (płatny).
 Pilnujemy kształtu pola per provider, ponowienia bez pola po odrzuceniu i tego,
-że rytuały (effort=None) nie dostają niczego nowego.
+że effort=None (rytuały poza Claude'em przez OpenRoutera) nie wysyła niczego.
+Od v2.3.0 także kluczy configu `kirja_drafter_effort` / `reacts_effort` / `shamanic_effort`.
 
 Uruchom:  python .github/scripts/test_llm_effort.py
 """
@@ -224,6 +225,67 @@ class TestEffort(unittest.TestCase):
         self.assertEqual((kn.DRAFTER_EFFORT, kn.FILLER_EFFORT), ("high", "low"))
         self.assertIsNone(kn._effort(SimpleNamespace(effort="default"), "high"))
         self.assertEqual(kn._effort(SimpleNamespace(effort=None), "low"), "low")
+
+    def test_effort_z_configu(self):
+        for pusty in ({}, {"k": ""}, {"k": None}, {"k": "  "}):
+            self.assertIsNone(lk.effort_from_config(pusty, "k", "en"), pusty)
+        self.assertEqual(lk.effort_from_config({"k": " High "}, "k", "en"), "high")
+        for zly in ("hgih", "xhigh", "default", 3, False):
+            with self.assertRaises(lk.LLMConfigError) as blad:
+                lk.effort_from_config({"k": zly}, "k", "en")
+            self.assertIn('"k"', str(blad.exception))
+
+    def _drafter(self, cfg, effort=None, role="drafter"):
+        import contextlib
+        import io
+        from unittest import mock
+        import ksiega_niedomowien as kn
+        args = SimpleNamespace(provider=None, model=None, effort=effort)
+        bufor = io.StringIO()
+        with mock.patch.object(kn, "_read_config", lambda: cfg), \
+                mock.patch.object(kn.llm_klient, "build_client", lambda s, l: "klient") as _, \
+                contextlib.redirect_stdout(bufor):
+            wynik = kn._llm(args, role)
+        return wynik, kn._effort(args, kn.DRAFTER_EFFORT if role == "drafter" else kn.FILLER_EFFORT), bufor.getvalue()
+
+    def test_drafter_bierze_effort_z_configu_filler_nie(self):
+        cfg = {"kirja_drafter_effort": "medium"}
+        self.assertEqual(self._drafter({})[1], "high")
+        self.assertEqual(self._drafter(cfg)[1], "medium")
+        self.assertEqual(self._drafter(cfg, effort="xhigh")[1], "xhigh")      # --effort wygrywa
+        self.assertIsNone(self._drafter(cfg, effort="default")[1])
+        self.assertEqual(self._drafter(cfg, role="filler")[1], "low")
+
+    def test_literowka_w_effortcie_zatrzymuje_drafter_przed_wywolaniem(self):
+        wynik, _, wyjscie = self._drafter({"kirja_drafter_effort": "hgih"})
+        self.assertIsNone(wynik)
+        self.assertIn("kirja_drafter_effort", wyjscie)
+
+    def test_effort_rytualow(self):
+        import shamanic_ai as sz
+        claude, gpt = _ustawienia("openrouter", "anthropic/claude-sonnet-5.6"), _ustawienia("openai", "gpt-6.1-sol")
+        self.assertEqual(sz.ritual_effort(claude, {}), "medium")
+        self.assertIsNone(sz.ritual_effort(gpt, {}))
+        self.assertEqual(sz.ritual_effort(claude, {"shamanic_effort": "high"}), "high")
+        with self.assertRaises(lk.LLMConfigError):
+            sz.ritual_effort(gpt, {"shamanic_effort": "duzo"})
+
+    def test_kazdy_rytual_wysyla_effort(self):
+        import contextlib
+        import io
+        import tempfile
+        from unittest import mock
+        import shamanic_ai as sz
+        k = _Klient([("piesn", None, None)])
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()), \
+                mock.patch.multiple(sz, client=k, EFFORT="high",
+                                    LLM_SETTINGS=_ustawienia("openrouter", "anthropic/claude-sonnet-5.6")):
+            d = Path(tmp)
+            (d / "lumi_final_report.txt").write_text("---\nLumi puhuu.\n", encoding="utf-8")
+            self.assertTrue(sz.ritual_sami_spark(d, d, "fi"))
+        self.assertEqual(k.wyslane[0]["extra_body"], {"reasoning": {"effort": "high"}})
+        zrodlo = (ROOT / "shamanic_ai.py").read_text(encoding="utf-8")
+        self.assertEqual(zrodlo.count("llm_klient.chat_text("), zrodlo.count("effort=EFFORT"))
 
 
 if __name__ == "__main__":

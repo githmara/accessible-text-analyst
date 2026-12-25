@@ -97,12 +97,17 @@ MODEL_LANG = "en"          # zarzuty dla modelu: angielskie instrukcje są wykon
 # llm_klient.EFFORT_PROVIDERS). Drafter `high`: więcej szans na trzymanie się
 # reguły o realnych osobach (jedyna reguła promptu bez walidacji w kodzie).
 # Filler `low`: ślepe zgadywanie słowa ma być odruchem, nie rozważaniem.
+# Effort draftera nadpisuje config `kirja_drafter_effort` (v2.3.0).
 DRAFTER_EFFORT = "high"
 FILLER_EFFORT = "low"
 EFFORT_CHOICES = ("default", "low", "medium", "high", "xhigh")
 
 CONTENT_UPOS = {"NOUN", "PROPN", "VERB", "ADJ", "NUM"}
 GAP_RE = re.compile(r"\{\{(\d+)\}\}")
+# Ślad znacznika, którego GAP_RE nie rozpoznał ({{2b}}, {{1_}}, {3}), albo luka
+# wpisana od razu w kształcie ślepej wersji (____(2)): `fill` i Księga
+# przepuściłyby je dosłownie. Szukany po zdjęciu poprawnych znaczników.
+BROKEN_GAP_RE = re.compile(r"\{+[^{}\s]*\}*|\}+|_{2,}(?:\(\d*\))?")
 WORD_RE = re.compile(r"[0-9A-Za-zÀ-ÖØ-öø-ÿĀ-žА-яЁё]+(?:-[0-9A-Za-zÀ-ÖØ-öø-ÿĀ-žА-яЁё]+)*")
 SENT_SPLIT_RE = re.compile(r"(?<=[.!?…])\s+(?=[\"“”'(]?[A-ZÄÖÅ0-9])")
 
@@ -892,6 +897,9 @@ def validate_draft(packet, draft, truth):
     for k, f in enumerate(frags, 1):
         text, ans = str(f.get("text", "")), str(f.get("answer") or "").strip()
         nums = GAP_RE.findall(text)
+        broken = BROKEN_GAP_RE.search(GAP_RE.sub(" ", text))
+        if broken:
+            errors.append(("err_broken_gap", dict(k=k, marker=broken.group(0))))
         if len(nums) > 1:
             errors.append(("err_multi_gap", dict(k=k)))
         if nums and not ans:
@@ -1090,6 +1098,10 @@ def _llm(args, role):
                                  provider=args.provider,
                                  model=args.model or cfg.get(f"kirja_{role}_model"),
                                  legacy_keys=llm_klient.LEGACY_KEYS)
+        # Tutaj, a nie w cmd_draft: partia woła _llm przed pytaniem o koszt, więc
+        # zły effort w configu zatrzyma ją, zanim cokolwiek wyśle.
+        if role == "drafter" and not getattr(args, "effort", None):
+            args.effort = llm_klient.effort_from_config(cfg, "kirja_drafter_effort", UI_LANG)
         return llm, llm_klient.build_client(llm, UI_LANG)
     except llm_klient.LLMConfigError as e:
         print(e)
@@ -1161,7 +1173,8 @@ def _parse_draft(text):
 
 
 def _effort(args, role_default):
-    """Effort roli; ukryte `--effort` (pomiary) nadpisuje, `default` = nie wysyłaj pola."""
+    """Effort roli; `args.effort` nadpisuje (ukryte `--effort` z pomiarów albo config,
+    patrz _llm), `default` = nie wysyłaj pola."""
     chosen = getattr(args, "effort", None) or role_default
     return None if chosen == "default" else chosen
 
