@@ -118,7 +118,7 @@ kirja:
   err_packet_missing: '[FEHLER] packet.json oder draft.json fehlt im Paket.'
   err_fragment_count: 'Anzahl der Fragmente {count} liegt außerhalb von {min}-{max}'
   err_multi_gap: 'Fragment {k}: mehr als eine Lücke'
-  err_broken_gap: 'Fragment {k}: beschädigte Lückenmarkierung "{marker}" — eine Lücke besteht aus zwei geschweiften Klammern um eine reine Zahl; andere Klammern dieser Art oder Unterstriche sind nicht erlaubt'
+  err_broken_gap: 'Fragment {k}: beschädigte Lückenmarkierung "{marker}" — eine Lücke besteht aus zwei geschweiften Klammern um eine reine Zahl, z. B. {{{{1}}}}; andere Klammern dieser Art oder Unterstriche sind nicht erlaubt'
   err_gap_no_answer: 'Fragment {k}: Lücke ohne Antwort'
   err_answer_no_gap: 'Fragment {k}: Antwort ohne Lücke'
   err_dup_gap: 'Fragment {k}: Lückennummer {gap} wiederholt sich'

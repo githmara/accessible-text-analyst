@@ -118,7 +118,7 @@ kirja:
   err_packet_missing: '[ERROR] packet.json or draft.json is missing in the packet.'
   err_fragment_count: 'fragment count {count} is outside {min}-{max}'
   err_multi_gap: 'fragment {k}: more than one gap'
-  err_broken_gap: 'fragment {k}: broken gap marker "{marker}" — a gap is two braces around a number only, and no other braces or underscores may appear'
+  err_broken_gap: 'fragment {k}: broken gap marker "{marker}" — a gap is two braces around a number only, like {{{{1}}}}, and no other braces or underscores may appear'
   err_gap_no_answer: 'fragment {k}: gap without an answer'
   err_answer_no_gap: 'fragment {k}: answer without a gap'
   err_dup_gap: 'fragment {k}: gap number {gap} is repeated'

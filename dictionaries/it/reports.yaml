@@ -118,7 +118,7 @@ kirja:
   err_packet_missing: '[ERRORE] Nel pacchetto mancano packet.json o draft.json.'
   err_fragment_count: 'numero di frammenti {count} fuori dall''intervallo {min}-{max}'
   err_multi_gap: 'frammento {k}: più di una lacuna'
-  err_broken_gap: 'frammento {k}: marcatore di lacuna danneggiato "{marker}" — una lacuna è data da due parentesi graffe attorno a un numero e basta; altre graffe o trattini bassi non sono ammessi'
+  err_broken_gap: 'frammento {k}: marcatore di lacuna danneggiato "{marker}" — una lacuna è data da due parentesi graffe attorno a un numero e basta, come {{{{1}}}}; altre graffe o trattini bassi non sono ammessi'
   err_gap_no_answer: 'frammento {k}: lacuna senza risposta'
   err_answer_no_gap: 'frammento {k}: risposta senza lacuna'
   err_dup_gap: 'frammento {k}: numero di lacuna {gap} ripetuto'

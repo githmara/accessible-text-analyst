@@ -118,7 +118,7 @@ kirja:
   err_packet_missing: '[VILLA] packet.json eða draft.json vantar í pakkann.'
   err_fragment_count: 'fjöldi brota {count} er utan bilsins {min}-{max}'
   err_multi_gap: 'brot {k}: fleiri en ein eyða'
-  err_broken_gap: 'brot {k}: skemmt eyðumerki "{marker}" — eyða er tveir slaufusvigar utan um tölu eina saman, og aðrir slaufusvigar eða undirstrik mega ekki vera'
+  err_broken_gap: 'brot {k}: skemmt eyðumerki "{marker}" — eyða er tveir slaufusvigar utan um tölu eina saman, til dæmis {{{{1}}}}, og aðrir slaufusvigar eða undirstrik mega ekki vera'
   err_gap_no_answer: 'brot {k}: eyða án svars'
   err_answer_no_gap: 'brot {k}: svar án eyðu'
   err_dup_gap: 'brot {k}: eyðunúmer {gap} endurtekið'

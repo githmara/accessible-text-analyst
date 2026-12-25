@@ -118,7 +118,7 @@ kirja:
   err_packet_missing: '[BŁĄD] W pakiecie brakuje packet.json lub draft.json.'
   err_fragment_count: 'liczba fragmentów {count} poza zakresem {min}-{max}'
   err_multi_gap: 'fragment {k}: więcej niż jedna luka'
-  err_broken_gap: 'fragment {k}: uszkodzony znacznik luki "{marker}" — luka to dwie klamry i sama liczba, a poza nimi klamer ani podkreśleń być nie może'
+  err_broken_gap: 'fragment {k}: uszkodzony znacznik luki "{marker}" — luka to dwie klamry i sama liczba, na przykład {{{{1}}}}, a poza nimi klamer ani podkreśleń być nie może'
   err_gap_no_answer: 'fragment {k}: luka bez odpowiedzi'
   err_answer_no_gap: 'fragment {k}: odpowiedź bez luki'
   err_dup_gap: 'fragment {k}: powtórzony numer luki {gap}'

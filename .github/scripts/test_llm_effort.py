@@ -287,6 +287,47 @@ class TestEffort(unittest.TestCase):
         zrodlo = (ROOT / "shamanic_ai.py").read_text(encoding="utf-8")
         self.assertEqual(zrodlo.count("llm_klient.chat_text("), zrodlo.count("effort=EFFORT"))
 
+    def _uruchom_rytualy(self, cfg):
+        """Prawdziwy blok `__main__` rytuałów w pustym katalogu, z atrapą klienta."""
+        import contextlib
+        import io
+        import json
+        import os
+        import runpy
+        import tempfile
+        from unittest import mock
+        k = _Klient([("piesn", None, None)] * 20)
+        wyjscie, kod, stary = io.StringIO(), 0, os.getcwd()
+        with tempfile.TemporaryDirectory() as tmp:
+            eksport = Path(tmp) / "export_results" / "_default"
+            (eksport / "audio_scripts").mkdir(parents=True)
+            for d in (eksport, eksport / "audio_scripts"):
+                (d / "lumi_final_report.txt").write_text("---\nLumi puhuu.\n", encoding="utf-8")
+            (Path(tmp) / "config.json").write_text(json.dumps(cfg), encoding="utf-8")
+            os.chdir(tmp)
+            try:
+                with mock.patch.object(lk, "build_client", lambda s, l: k), \
+                        contextlib.redirect_stdout(wyjscie):
+                    runpy.run_path(str(ROOT / "shamanic_ai.py"), run_name="__main__")
+            except SystemExit as e:
+                kod = e.code
+            finally:
+                os.chdir(stary)
+        return kod, k.wyslane, wyjscie.getvalue()
+
+    def test_skrypt_rytualow_bierze_effort_z_configu(self):
+        claude = {"llm_provider": "openrouter", "llm_model": "anthropic/claude-sonnet-5.6"}
+        for dodatek, oczekiwany in (({}, "medium"), ({"shamanic_effort": "high"}, "high")):
+            with self.subTest(dodatek=dodatek):
+                _, wyslane, wyjscie = self._uruchom_rytualy({**claude, **dodatek})
+                self.assertTrue(wyslane, wyjscie)
+                self.assertEqual({kw["extra_body"]["reasoning"]["effort"] for kw in wyslane}, {oczekiwany})
+
+    def test_literowka_zatrzymuje_rytualy_przed_wywolaniem(self):
+        kod, wyslane, wyjscie = self._uruchom_rytualy({"llm_provider": "openai", "shamanic_effort": "hgih"})
+        self.assertEqual((kod, wyslane), (1, []))
+        self.assertIn("shamanic_effort", wyjscie)
+
 
 if __name__ == "__main__":
     unittest.main()

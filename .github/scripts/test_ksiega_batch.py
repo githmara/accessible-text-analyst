@@ -366,6 +366,60 @@ class TestZnacznikLuki(unittest.TestCase):
         tekst = K._render(K.MODEL_LANG, [("err_broken_gap", {"k": 4, "marker": "{{2b}}"})])[0]
         self.assertIn('"{{2b}}"', tekst)
 
+    def test_komunikat_pokazuje_poprawny_wzor_w_kazdym_jezyku(self):
+        for plik in sorted((ROOT / "dictionaries").glob("*/reports.yaml")):
+            with self.subTest(jezyk=plik.parent.name):
+                tekst = K._render(plik.parent.name, [("err_broken_gap", {"k": 4, "marker": "{4}"})])[0]
+                self.assertIn(" {{1}}", tekst)
+                self.assertNotIn("{{{", tekst)
+
+
+class TestEffortSzkicu(_Partia):
+    """Od configu do wysłanego żądania: `_llm` → `cmd_draft` → `chat_json`."""
+
+    def wyslany_effort(self, provider, model, effort):
+        for pamiec in (K.llm_klient._NO_EFFORT, K.llm_klient._THINKING_WARNED):
+            pamiec.clear()
+        szkic = json.dumps({"fragments": [
+            {"text": f"{s} {{{{{n}}}}}.", "answer": a}
+            for n, (s, a) in enumerate((("A", "yksi"), ("B", "kaksi"), ("C", "kolme")), 1)] + [{"text": "D."}]})
+        wyslane = []
+
+        def create(**kw):
+            wyslane.append(kw)
+            msg = SimpleNamespace(content=szkic, refusal=None, reasoning="mysl")
+            return SimpleNamespace(choices=[SimpleNamespace(message=msg, finish_reason="stop")], usage=None)
+
+        klient = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+        cfg = {"llm_provider": provider, "llm_model": model, "llm_base_url": "http://x.invalid/v1",
+               "kirja_drafter_effort": effort}
+        bid = f"{len(list(self.work.glob('*'))) + 1:010x}"
+        d = self.pakiet(bid, A, 1, stage="packet")
+        truth = SimpleNamespace(paras=["Yksi lause."], contains=lambda a: True)
+        with mock.patch.object(K, "_read_config", lambda: cfg), \
+                mock.patch.object(K.llm_klient, "build_client", lambda s, l: klient), \
+                mock.patch.object(K, "Truth", lambda f: truth), mock.patch.object(K, "lemmas", lambda w: {w}):
+            kod, out = self.run_main("draft", bid)
+        self.assertEqual(kod, 0, out)
+        self.assertEqual(len(wyslane), 1, out)
+        naglowek = (d / "draft_thinking_1.txt").read_text(encoding="utf-8")
+        return wyslane[0], naglowek
+
+    def test_effort_z_configu_dochodzi_do_zadania(self):
+        claude = "anthropic/claude-sonnet-5.6"
+        for effort, oczekiwany in (("medium", "medium"), ("", "high")):
+            with self.subTest(effort=effort):
+                kw, naglowek = self.wyslany_effort("openrouter", claude, effort)
+                self.assertEqual(kw["extra_body"]["reasoning"], {"effort": oczekiwany})
+                self.assertIn(f"effort: {oczekiwany}\n", naglowek)
+
+    def test_model_nieczytelny_dostaje_low_a_compat_nic(self):
+        kw, _ = self.wyslany_effort("openrouter", "openai/gpt-6.1-sol", "high")
+        self.assertEqual(kw["extra_body"]["reasoning"], {"effort": "low"})
+        kw, _ = self.wyslany_effort("openai_compat", "lokalny", "high")
+        self.assertNotIn("reasoning", kw.get("extra_body") or {})
+        self.assertNotIn("reasoning_effort", kw)
+
 
 if __name__ == "__main__":
     unittest.main()

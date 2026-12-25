@@ -118,7 +118,7 @@ kirja:
   err_packet_missing: '[ERROR] Falta packet.json o draft.json en el paquete.'
   err_fragment_count: 'el número de fragmentos {count} está fuera de {min}-{max}'
   err_multi_gap: 'fragmento {k}: más de un hueco'
-  err_broken_gap: 'fragmento {k}: marcador de hueco dañado "{marker}" — un hueco son dos llaves alrededor de un número solo, y no puede haber otras llaves ni guiones bajos'
+  err_broken_gap: 'fragmento {k}: marcador de hueco dañado "{marker}" — un hueco son dos llaves alrededor de un número solo, como {{{{1}}}}, y no puede haber otras llaves ni guiones bajos'
   err_gap_no_answer: 'fragmento {k}: hueco sin respuesta'
   err_answer_no_gap: 'fragmento {k}: respuesta sin hueco'
   err_dup_gap: 'fragmento {k}: el número de hueco {gap} se repite'

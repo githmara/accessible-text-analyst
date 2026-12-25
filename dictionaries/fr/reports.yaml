@@ -118,7 +118,7 @@ kirja:
   err_packet_missing: '[ERREUR] packet.json ou draft.json est manquant dans le paquet.'
   err_fragment_count: 'le nombre de fragments {count} est hors de {min}-{max}'
   err_multi_gap: 'fragment {k} : plus d’un trou'
-  err_broken_gap: 'fragment {k} : marqueur de trou abîmé "{marker}" — un trou, ce sont deux accolades autour d’un nombre seul, sans autre accolade ni trait de soulignement'
+  err_broken_gap: 'fragment {k} : marqueur de trou abîmé "{marker}" — un trou, ce sont deux accolades autour d’un nombre seul, comme {{{{1}}}}, sans autre accolade ni trait de soulignement'
   err_gap_no_answer: 'fragment {k} : trou sans réponse'
   err_answer_no_gap: 'fragment {k} : réponse sans trou'
   err_dup_gap: 'fragment {k} : le numéro de trou {gap} est répété'

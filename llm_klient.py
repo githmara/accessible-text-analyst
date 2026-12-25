@@ -197,7 +197,7 @@ class LLMReply:
     # `message.reasoning`; OpenAI Chat Completions nie oddaje nigdy).
     reasoning_tokens: int | None = None
     reasoning: str = ""
-    # Effort, który naprawdę poszedł (None = pole nie poszło: rytuał, compat albo
+    # Effort, który naprawdę poszedł (None = pole nie poszło: compat, brak effortu albo
     # odrzucone przez model) — nagłówek pliku myślenia Księgi (audyt 2.0.1, Z1).
     effort_sent: str | None = None
 
@@ -211,7 +211,7 @@ class LLMReply:
 # Domyślny effort zależy od modelu: Sonnet 5.5 `high`, Sonnet i Opus 5.6 `medium`.
 # NIE dodawaj tu `max_tokens` bez zapasu na myślenie: myślenie dzieli ten limit
 # z odpowiedzią i na modelach 5.6 mały limit oddaje pusty tekst (zmierzone
-# 2026-12-24 w Reżyserze, `core_llm.ZAPAS_TOKENOW_MYSLENIA_RUNTIME`).
+# 2026-12-24 w Reżyserze, `core_llm.ZAPAS_TOKENOW_MYSLENIA`).
 EFFORT_PROVIDERS = ("openai", "openrouter")
 
 # Modele, które odrzuciły effort — per (provider, adres, model), jak `_NO_TEMPERATURE`.

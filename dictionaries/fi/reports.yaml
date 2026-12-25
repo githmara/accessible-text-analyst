@@ -118,7 +118,7 @@ kirja:
   err_packet_missing: '[VIRHE] Paketista puuttuu packet.json tai draft.json.'
   err_fragment_count: 'katkelmien määrä {count} on välin {min}-{max} ulkopuolella'
   err_multi_gap: 'katkelma {k}: enemmän kuin yksi aukko'
-  err_broken_gap: 'katkelma {k}: viallinen aukkomerkintä "{marker}" — aukko on kaksi aaltosulkua pelkän numeron ympärillä, eikä muita aaltosulkuja tai alaviivoja saa olla'
+  err_broken_gap: 'katkelma {k}: viallinen aukkomerkintä "{marker}" — aukko on kaksi aaltosulkua pelkän numeron ympärillä, esimerkiksi {{{{1}}}}, eikä muita aaltosulkuja tai alaviivoja saa olla'
   err_gap_no_answer: 'katkelma {k}: aukko ilman vastausta'
   err_answer_no_gap: 'katkelma {k}: vastaus ilman aukkoa'
   err_dup_gap: 'katkelma {k}: aukon numero {gap} toistuu'
