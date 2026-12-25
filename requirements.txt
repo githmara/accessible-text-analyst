@@ -69,6 +69,10 @@
 # („oo”, „cd”: 6 tokenów na 2 stronach), reszta słów i ramek bez zmian. openai: żywe
 # wywołania llm_klient (OpenAI i OpenRouter, tekst + json_schema), ta sama wersja
 # w bliźniaku Reżysera 19.23.1.
+# Upgrade 2026-12-25 (hold 2.3.0, otwarcie cyklu): markdown 3.11.4 → 3.11.5, ta sama wersja
+# w bliźniaku Reżysera 19.24. Render 34 plików .md (raporty eksportów, README, notatki) trzema
+# zestawami rozszerzeń projektu = 102 wyniki bajtowo identyczne przed i po, bez ostrzeżeń;
+# `run_all.py --warnings-as-errors`: czysto (znany TqdmWarning); testy raportu i DOCX OK.
 # Minimalny Python wynika z zależności: 3.12 (numpy 2.5).
 # Nowsze wydania sprawdza `python audyt_zaleznosci.py` (tylko ostrzega).
 # KANON ŚRODOWISKA (od 2026-11-12, bliźniak Reżysera 19.18): każda granica nosi
@@ -125,7 +129,7 @@ tqdm<4.71  # hold: 2.2.5
 # omorfi<0.11  # hold: 1.8.0
 
 # Generowanie raportu
-markdown<3.12  # hold: 2.2.5
+markdown<3.12  # hold: 2.3.0
 markdownify<1.3  # hold: 2.1.0
 openai<3.77  # hold: 2.2.5
 python-dotenv<1.3  # hold: 1.8.0
