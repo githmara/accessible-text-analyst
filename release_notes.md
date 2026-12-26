@@ -4,6 +4,33 @@ All release entries are appended in reverse-chronological order. On GitHub, the 
 
 ---
 
+## v2.3.0 — choose how hard the model thinks, step by step
+
+**Theme.** The scripts that call a language model now let you set the thinking effort in the config, separately for each step. The Book of the Unsaid also refuses drafts with damaged gap markers.
+
+### What's new
+- **Three new config keys**, each accepting `low`, `medium` or `high`; empty = the default:
+  - `kirja_drafter_effort` — `draft` in the Book of the Unsaid (default `high`);
+  - `reacts_effort` — `helsinki_reacts.py` (default `medium` for Claude via OpenRouter, `low` elsewhere). `--effort` still takes precedence;
+  - `shamanic_effort` — the rituals in `shamanic_ai.py` (default `medium` for Claude via OpenRouter; elsewhere nothing is sent and the model decides).
+- **An effort above `low` is sent only to Claude via OpenRouter**, where the thinking comes back readable. Other models get `low`, and with `openai_compat` the field is never sent.
+- **A typo in these keys stops the script before the first paid call**, with the allowed values in the message.
+- **Damaged gap markers are rejected.** A draft with a marker such as `{{2b}}` or `{3}` used to pass and could reach the Book as literal text. `draft` and `seal` now name the fragment and show the correct form.
+
+**Changed behavior:** the rituals on Claude via OpenRouter now always think at `medium`. Before, the model's own default applied, which is `high` on Claude Sonnet 5.5 and `medium` on 5.6.
+
+**After the update:** your config keeps working without changes; the new keys are in `config.example.json` and `config.example.ini`. Existing exports and Book entries do not need a rerun.
+
+### For developers
+- markdown 3.11.5 and python-dotenv 1.2.5.
+
+### Verified
+- Blind comparison of `medium` and `high` on Claude Sonnet 5.6 via OpenRouter (20 drafts, 3 streams, 3 sets of rituals): `high` averaged 4.5 against 4.0 on drafts, and in the six pairs of streams and rituals it won three and lost none, at 1.6 to 1.9 times the cost. The sample is small, so the choice is yours and the cheaper level stays the default for streams and rituals.
+- markdown: 102 renders of 34 files are byte-identical before and after. python-dotenv: the key file reads identically, and a live call succeeded.
+- All test scripts and gates pass.
+
+---
+
 ## v2.2.5 — a fully refreshed environment, cleaner OCR of Russian scans
 
 **Theme.** No new functions. The whole dependency set was moved to the current releases and measured against the previous one, with the thoroughness normally kept for a minor version.
